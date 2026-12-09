@@ -6,7 +6,7 @@
 **Predecesoras cerradas:**  
 - Investigación 1 — Promedios y ponderaciones (`aprobado documentalmente`)  
 - Investigación 2 — Consensos robustos (`aprobado documentalmente`)  
-**Estado:** **`en investigación`** — encargo final de corrección documental aplicado (cierre de **H3-07/H3-16, H3-13, H3-15 y H3-17** sobre la tercera revisión correctiva; **no aprobada documentalmente**; pendiente de última auditoría técnica independiente y revisión final del usuario; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)  
+**Estado:** **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica independiente final `READY_FOR_DOCUMENTARY_APPROVAL`; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
 **Fecha:** 9 de diciembre de 2026  
 
 ---
@@ -26,7 +26,7 @@ De acuerdo con la **Estrategia Opción C** (Sección 3), las **Reglas invariable
    - Esta entrega corresponde **exclusivamente a investigación documental**.
    - **No** se implementan motores, **no** se modifican motores existentes o archivados (`motor_sinfonico.py`, Motor Propio Dual v2, Motor Fusión Dual v2), **no** se ejecutan separaciones ni pruebas sobre audio real, **no** se alteran archivos de audio y **no** se declara ningún método ganador ni se recomienda su adopción definitiva sin evidencia experimental.
 3. **Estatus administrativo:**
-   - Esta investigación se registra explícitamente como **`en investigación`** y **no está aprobada documentalmente**; su validación documental queda sujeta a última auditoría técnica independiente y aprobación explícita del usuario.
+   - Esta investigación cuenta con **cierre documental aprobado (`aprobado documentalmente`)** tras auditoría técnica independiente final; dicha aprobación **no** constituye validación auditiva, **no** declara método ganador y **no** autoriza implementación de motores.
 
 ---
 
@@ -435,11 +435,12 @@ Además de `SDV.wav`, `SDI.wav` y los campos estándar:
 
 ---
 
-## 8. Etapa 8 — Estado preliminar, limitaciones y cuestiones abiertas (No aprobada)
+## 8. Etapa 8 — Cierre documental, limitaciones y cuestiones abiertas
 
 ### 8.1 Estado administrativo y técnico actual
 
-- **Estado documental:** **`en investigación`** (**NO aprobada documentalmente**; encargo final de corrección documental aplicado cerrando **H3-07/H3-16, H3-13, H3-15 y H3-17**; pendiente de última auditoría técnica independiente y revisión final del usuario).
+- **Estado documental:** **`aprobado documentalmente`** *(dictamen favorable de auditoría técnica independiente final: `READY_FOR_DOCUMENTARY_APPROVAL`; hallazgos **H3-07, H3-13, H3-15, H3-16 y H3-17** resueltos y verificados sobre el conjunto H3-01 a H3-19)*.
+- **Alcance de la aprobación:** Este cierre documental **no implica validación auditiva ni experimental**, **no declara ningún método ganador** y **no autoriza la implementación ni modificación de motores**. Las limitaciones, incertidumbres y parámetros pendientes de calibración en laboratorio se conservan expresamente.
 - **Estado experimental y de código:** **`no ejecutado`** / **`no evaluado`** auditivamente / **`no implementado`**.
 
 ### 8.2 Dudas, limitaciones y aspectos no verificables en fase documental
@@ -477,4 +478,4 @@ Además de `SDV.wav`, `SDI.wav` y los campos estándar:
 20. **Yu, C.-Y., & Cheuk, K.-W. (2021).** *Danna-Sep: Unite to separate them all.* ISMIR Workshop on Music Source Separation (arXiv:2112.03752).
 
 ---
-*Encargo final de corrección documental aplicado en Investigación 3 (H3-07/H3-16, H3-13, H3-15 y H3-17 cerrados sobre la tercera revisión correctiva). Mantiene estado `en investigación` (no aprobada documentalmente) hasta recibir la última auditoría técnica independiente y aprobación final del usuario conforme a la Opción C.*
+*Cierre documental aprobado de Investigación 3 (`aprobado documentalmente`, dictamen `READY_FOR_DOCUMENTARY_APPROVAL`; no ejecutado, no evaluado auditivamente, no implementado) conforme a la Opción C.*
