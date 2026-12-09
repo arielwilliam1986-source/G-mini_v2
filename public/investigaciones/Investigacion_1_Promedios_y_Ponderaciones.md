@@ -3,7 +3,7 @@
 **Proyecto:** SDV-SDI_SGM  
 **Plan de referencia:** Plan maestro de investigación — Nuevas arquitecturas de consenso para SDV-SDI (v1.0)  
 **Línea:** Investigación 1 — Promedios y ponderaciones  
-**Estado:** En investigación / Propuesta de cierre documental (pendiente de revisión y validación; **no ejecutado**, **no probado auditivamente**, **sin implementación de motor**)  
+**Estado:** Cerrado — **`aprobado documentalmente`** (sin implementación de motor; pruebas de audio y evaluación auditiva **`no ejecutado`** / **`no evaluado`**)  
 **Fecha:** 9 de diciembre de 2026  
 
 ---
@@ -27,9 +27,9 @@ En separación de fuentes de audio (MSS/speech enhancement), la combinación de 
 $$e_{\text{ens}} = \sum_{k=1}^K w_k e_k \implies \mathbb{E}[e_{\text{ens}}^2] = \sum_{k=1}^K w_k^2 \sigma_k^2 + \sum_{i \neq j} w_i w_j \operatorname{Cov}(e_i, e_j)$$
 
 De esta identidad se desprenden tres consecuencias directas para SDV-SDI:
-1. **Reducción de error por diversidad:** Si los modelos cometen errores no correlacionados o parcialmente independientes (por ejemplo, un modelo basado en espectrograma Mel-Band frente a uno híbrido waveform+STFT), la covarianza $\operatorname{Cov}(e_i, e_j)$ es menor que $\sigma_i \sigma_j$, por lo que el promedio reduce la varianza de artefactos (como *musical noise* o burbujeo local).
-2. **Rendimiento decreciente por redundancia:** Si se añaden $m$ modelos de la misma familia o entrenados sobre particiones casi idénticas, sus errores están altamente correlacionados ($\operatorname{Cov}(e_i, e_j) \approx \sigma_i \sigma_j$) y un promedio aritmético simple sobre-pondera de facto esa familia, sesgando el consenso sin aportar información nueva.
-3. **Cancelación de fase en señales complejas/temporales:** La ecuación anterior asume estimaciones coherentes en fase. Si dos estimaciones $\hat{s}_i, \hat{s}_j$ difieren en fase local $\Delta \phi(t,f)$, su promedio directo sufre atenuación por interferencia destructiva ($|w_i z_i + w_j z_j| < w_i|z_i| + w_j|z_j|$), lo que no ocurre al promediar máscaras reales positivas aplicadas posteriormente sobre un único espectro de referencia (el Mix Original).
+1. **Reducción de error por diversidad:** Si los modelos cometen errores reales ($e_k = \hat{s}_k - s$) con baja correlación entre sí ($\operatorname{Cov}(e_i, e_j) < \sigma_i \sigma_j$), el promedio reduce la varianza de artefactos aislados (como *musical noise* o burbujeo local).
+2. **Rendimiento decreciente por redundancia:** Si se añaden $m$ modelos de la misma familia o entrenados de forma similar, sus **errores reales** están altamente correlacionados ($\operatorname{Cov}(e_i, e_j) \approx \sigma_i \sigma_j$) y un promedio aritmético sobre-pondera de facto esa familia sin aportar diversidad real. *(Nota: dos modelos excelentes de familias distintas también tendrán alta correlación entre sus **estimaciones** $\hat{s}_i, \hat{s}_j$ porque ambos aproximan la misma fuente real $s$; por ello, la similitud entre salidas no debe confundirse con correlación de errores).*
+3. **Interferencia de fase en señales complejas/temporales:** La ecuación de varianza asume estimaciones alineadas en fase. Si dos estimaciones $\hat{s}_i, \hat{s}_j$ difieren en fase local $\Delta \phi(t,f)$, su promedio directo sufre atenuación destructiva ($|w_i z_i + w_j z_j| < w_i|z_i| + w_j|z_j|$). Promediar máscaras reales aplicadas luego sobre $X_c(t,f)$ evita esa cancelación entre modelos al sumar, pero introduce otras limitaciones ligadas al uso de la fase del Mix Original.
 
 ### 1.2 Revisión crítica de la bibliografía inicial
 
@@ -88,15 +88,15 @@ Al combinar estimaciones heterogéneas provenientes de MVSEP u otros motores, ex
 1. **Señales en dominio temporal (waveform) $\hat{s}_{k,c}(n)$:** Todas las salidas estándar de modelos MVSEP (incluso modelos internos de espectrograma como RoFormer o MDX) se entregan como archivos PCM/WAV en dominio temporal.
    - *Ventaja:* Todos los archivos comparten formato de entrada común (misma frecuencia de muestreo $f_s$, longitud $N$ y canales $L, R$), lo que permite analizar tanto fusión directa en onda como transformación a un marco STFT común definido por el motor de consenso.
    - *Restricción:* Si dos modelos tienen un desplazamiento temporal de sub-muestra o retardo de ventana distinto (por padding/iSTFT de sus arquitecturas), promediar en onda sin verificación de alineamiento genera filtrado tipo peine (*comb filtering*) en agudos.
-2. **Representación STFT compleja $\widehat{S}_{k,c}(t,f)$:** Se obtiene aplicando una STFT común de análisis (ventana Hann/cola perfecta) tanto al Mix Original $X_c(t,f)$ como a cada entrada $\hat{s}_{k,c}(n)$.
-   - *Ventaja:* Habilita ponderación por frecuencia $w_k(f)$, tiempo $w_k(t)$ y tiempo-frecuencia $w_k(t,f)$ sobre la misma rejilla $(t,f)$ que el Mix Original.
-3. **Máscaras implícitas respecto al Mix Original $M_{k,c}(t,f)$:** Dado que los servicios externos entregan stems WAV reconstruidos y no sus máscaras internas nativas, la máscara de cada modelo se reconstruye respecto a $X_c(t,f)$ mediante dos formulaciones posibles:
-   - **Máscara de razón de magnitud acotada:**
+2. **Representación STFT compleja $\widehat{S}_{k,c}(t,f)$:** Se obtiene aplicando una STFT común de análisis tanto al Mix Original $X_c(t,f)$ como a cada entrada $\hat{s}_{k,c}(n)$, bajo una parametrización que satisfaga reconstrucción exacta (véase Sección 6.3).
+   - *Ventaja:* Habilita fusión compleja directa (`complex_stft`) y ponderación por frecuencia $w_k(f)$, tiempo $w_k(t)$ y tiempo-frecuencia $w_k(t,f)$ sobre la misma rejilla $(t,f)$ que el Mix Original.
+3. **Máscaras implícitas respecto al Mix Original $M_{k,c}(t,f)$:** Dado que los servicios externos entregan stems WAV reconstruidos y no sus máscaras internas nativas, la máscara de cada modelo se estima respecto a $X_c(t,f)$ mediante dos formulaciones con limitaciones específicas:
+   - **Máscara de razón de magnitud acotada ($M^{(mag)}$):**
      $$M_{k,c}^{(mag)}(t,f) = \operatorname{clip}\left(\frac{|\widehat{S}_{k,c}(t,f)|}{|X_c(t,f)| + \varepsilon},\ 0,\ 1\right)$$
-   - **Máscara de proyección en fase del Mix (o máscara real óptima en sentido L2 sobre fase de Mix):**
+     *Limitaciones de $M^{(mag)}$:* Ignora por completo la fase de $\widehat{S}_{k,c}$ respecto a $X_c$ (si un residuo espurio está desfasado o en contrafase, $M^{(mag)}$ lo trata igual que señal en fase); además, el recorte a $[0,1]$ descarta casos donde $|\widehat{S}_{k,c}| > |X_c|$ por cancelación previa entre voz e instrumento dentro del Mix Original.
+   - **Máscara de proyección sobre la fase del Mix ($M^{(proj)}$):**
      $$M_{k,c}^{(proj)}(t,f) = \operatorname{clip}\left(\frac{\operatorname{Re}\big(\widehat{S}_{k,c}(t,f) \cdot X_c^*(t,f)\big)}{|X_c(t,f)|^2 + \varepsilon},\ 0,\ 1\right)$$
-
-*Observación clave de compatibilidad:* $M_{k,c}^{(proj)}$ incorpora implícitamente el acuerdo de fase entre la estimación $\widehat{S}_{k,c}$ y el Mix $X_c$: si una estimación tiene energía espuria en contrafase respecto al Mix, $M^{(proj)}$ la atenúa (acercándola a 0) en lugar de sumarla destructivamente, a diferencia de $M^{(mag)}$.
+     *Limitaciones de $M^{(proj)}$:* Aunque atenúa componentes en contrafase respecto a $X_c$, solo retiene la componente colineal con $X_c$ y descarta la componente en cuadratura ($\operatorname{Im}(\widehat{S}_{k,c} \cdot X_c^*)$), perdiendo reconstrucciones de fase legítimas donde voz e instrumento estaban desfasados en la mezcla. Asimismo, el recorte a $[0,1]$ trunca valores $<0$ (contrafase) y $>1$ (cuando una fuente superaba localmente la magnitud de la mezcla); en bins de baja energía ($|X_c| \to 0$) el cociente es sensible a $\varepsilon$, y su valor depende de la rejilla STFT de análisis elegida frente a la arquitectura interna del modelo.
 
 ### 2.3 Compatibilidad de cantidades de entrada ($K_{inst}, K_{voc}$)
 
@@ -168,18 +168,20 @@ El diseño mantiene de forma estricta las 6 reglas invariables:
 - **Justificación y límite:** Útil en principio cuando un modelo falla en pasajes de silencio vocal (introducción/outro instrumental puro donde no debería restarse nada en SDI) o en ataques transitorios densos. Sin embargo, si $w_k(t)$ se calcula de forma adaptativa desde la propia señal, **entra en la frontera con la Investigación 3 (Consensos adaptativos y selección)**; dentro de la Investigación 1, la ponderación temporal se limita a esquemas suaves basados en envolvente de pesos predefinidos o consistencia de energía local, dejando los criterios adaptativos complejos de conmutación para la Investigación 3.
 
 #### Variante 5: Ponderación tiempo-frecuencia
-- Generalización $w_k(t,f) \ge 0, \sum_k w_k(t,f) = 1$.
-- **Observación crítica:** Sin una función de peso analítica suave (p. ej. basada en razón señal-residuo local entre modelos o acuerdo inter-modelo) o un estimador entrenado (como la DNN de Jaureguiberry et al. 2016), definir $w_k(t,f)$ manualmente es intratable por exceso de grados de libertad. Si $w_k(t,f)$ se vuelve dependiente de confianza local o varianza estadística de los modelos, converge conceptualmente con las Investigaciones 3 (adaptativos) y 4 (estadísticos/probabilísticos). Por ello, en Investigación 1 se acota a formular su estructura y señalar que la estimación de $w_k(t,f)$ requiere o bien parametrización reducida o bien los mecanismos de las Investigaciones 3 y 4.
+- Generalización $w_k(t,f) \ge 0, \sum_k w_k(t,f) = 1$, con restricciones de variación suave en tiempo y frecuencia para evitar transiciones abruptas.
+- **Alcance operativo en Investigación 1:** Se especifica la forma matemática y la validación de un tensor de pesos $w_k(t,f)$ dado (ya sea parametrizado de baja dimensión, por ejemplo combinando perfiles banda-tiempo $w_k(f)\cdot g_k(t)$ normalizados, o provisto externamente por una etapa previa). La generación automática adaptativa o probabilística de $w_k(t,f)$ desde la señal corresponde a las **Investigaciones 3 y 4**.
 
 #### Variante 6: Comparación conceptual entre Consenso de Máscaras (Vía B) y Fusión Directa de Señales (Vía A)
 
-| Dimensión | Vía A: Fusión directa de señales ($\sum w_k \hat{s}_k$) | Vía B: Consenso de máscaras ($(\sum w_k M_k) \cdot X$) |
+Ambas vías constituyen **alternativas comparables** dentro del proyecto; ninguna se declara superior o ganadora mediante análisis documental.
+
+| Dimensión | Vía A: Fusión directa de señales ($\sum w_k \hat{s}_k$ o $\sum w_k \widehat{S}_k$) | Vía B: Consenso de máscaras ($(\sum w_k M_k) \cdot X$) |
 | :--- | :--- | :--- |
-| **Manejo de fase** | Promedia señales con sus propias fases estimadas; si difieren en fase, produce cancelación espectral (*combing*/pérdida de agudos). | Usa una **única fase de referencia: la fase del Mix Original** $X_c(t,f)$ (cuando $M \in \mathbb{R}_{\ge 0}$). Inmune a cancelación de fase entre modelos. |
-| **Uso de reconstrucción de fase** | Puede aprovechar mejoras de fase si un modelo (p. ej. waveform) estima fase más limpia que la del Mix en interferencias severas. | Limitada a la fase del Mix Original (con máscara real). Solo altera magnitudes al restar $\widehat{S} = M \cdot X$. |
-| **Consistencia con resta al Mix** | Si los modelos tienen sesgos de ganancia o offset STFT, $Mix - \sum w_k \hat{s}_k$ puede dejar residuos de polaridad o sobre-sustracción no acotada. | Con $M_{k,c} \in [0, 1]$, $(1 - M_c) \in [0, 1]$ garantiza que $SDV$ y $SDI$ son atenuaciones estrictas del Mix Original sin inversión de fase en ningún bin $(t,f)$. |
-| **Mezcla de dominios distintos** | Riesgoso sin verificar alineación temporal exacta y respuesta en fase entre modelo waveform y modelo STFT. | Naturalmente compatible: toda entrada se proyecta sobre la misma rejilla STFT del Mix Original $X_c(t,f)$ antes de promediar máscaras. |
-| **Artefactos típicos** | Phasing, pérdida de agudos por suma incoherente, posible filtrado peine. | *Musical noise* residual si la STFT de análisis es muy estrecha, o *bleed* de fase en solapamientos vocal-instrumento extremos. |
+| **Manejo de fase** | Promedia señales o espectros complejos con sus propias fases estimadas; si difieren en fase local, produce atenuación destructiva (*combing* / pérdida de agudos). | Evita interferencia destructiva directa entre modelos al promediar máscaras reales, pero **no es inmune a problemas de fase**: reutiliza la fase del Mix Original (afectada por solapamientos voz-instrumento), descarta componente en cuadratura en $M^{(proj)}$ y puede introducir inconsistencia STFT tras la iSTFT. |
+| **Uso de reconstrucción de fase** | Puede aprovechar mejoras reales de fase cuando los modelos (p. ej. waveform o complejos) reconstruyen fase más limpia que la del Mix y están alineados entre sí. | Limitada a la fase del Mix Original cuando se usan máscaras reales ($M \in [0,1]$). |
+| **Consistencia con resta al Mix** | Si hay sesgos de ganancia o desfase entre estimaciones, $Mix - \sum w_k \hat{s}_k$ puede exceder $[0,1]$ o generar residuos por polaridad. | Con $M_{k,c} \in [0, 1]$, $(1 - M_c) \in [0, 1]$ acota la operación a una atenuación de magnitud sobre la fase del Mix Original. |
+| **Mezcla de dominios distintos** | Sensible a alineación temporal exacta y respuesta en fase entre arquitecturas waveform y STFT. | Proyecta todas las entradas sobre la misma rejilla STFT de $X_c(t,f)$ antes de promediar, a costa de perder información de fase fuera del subespacio del Mix. |
+| **Artefactos típicos** | Phasing, pérdida de agudos por suma incoherente, posible filtrado peine. | Aspereza por fase compartida del Mix en bins solapados, *musical noise* o pre-eco por inconsistencia STFT al variar $M(t,f)$. |
 
 ---
 
@@ -225,7 +227,9 @@ Las evaluaciones objetivas y auditivas se registrarán **por separado**. Una mej
 - **Métricas sin referencia (*blind* / sobre música real), siempre calculables:**
   - **Análisis del residuo respecto al Mix Original:** energía relativa y distribución espectral de $R_c = Mix_c - (SDV_c + SDI_c) = \widehat{S}_{inst,c} + \widehat{S}_{voc,c} - Mix_c$. Valores extremos indican sobre-sustracción sistemática (huecos) o sub-sustracción excesiva (bleed retenido).
   - **Coherencia estéreo L/R:** preservación de correlación intercanal, diferencia de nivel interaural (ILD) por bandas y diferencia de fase interaural en comparación con el Mix Original en regiones puramente vocales (para SDV) o puramente instrumentales (para SDI).
-  - **Acuerdo y diversidad entre entradas:** correlación cruzada y distancia espectral entre pares $(\widehat{S}_{i,c}, \widehat{S}_{j,c})$ para detectar redundancia de modelos.
+  - **Acuerdo entre estimaciones vs. correlación entre errores reales:**
+    - *En música real sin stems de referencia ($s$ desconocido):* Solo es observable la correlación entre estimaciones $\operatorname{Corr}(\widehat{S}_{i,c}, \widehat{S}_{j,c})$ y la magnitud de sus diferencias $(\widehat{S}_{i,c} - \widehat{S}_{j,c} = e_{i,c} - e_{j,c})$. Una correlación alta entre estimaciones **no distingue** entre dos modelos independientes que aciertan en la misma señal $s$ y dos modelos redundantes que cometen exactamente el mismo error ($e_i \approx e_j$).
+    - *En mezclas sintéticas de diagnóstico con referencia $s$ conocida:* Se mide directamente la matriz de **correlación entre errores reales** $\operatorname{Corr}(e_{i,c}, e_{j,c})$ con $e_{k,c} = \widehat{S}_{k,c} - s_c$ por banda de frecuencia, única medida directa de complementariedad de fallos.
   - **Estabilidad temporal y espectral:** detección de discontinuidades de flujo espectral (*spectral flux*) en fronteras de bandas o frames cuando se usan pesos variables.
 
 ### 5.2 Criterios de evaluación auditiva (ciega y comparativa)
@@ -270,28 +274,41 @@ El módulo de consenso admite un manifiesto de entradas variable, desacoplado de
 ### 6.2 Parámetros del consenso (Investigación 1)
 
 - `branch_sdv` y `branch_sdi` configurables de forma independiente:
-  - `fusion_domain`: `"mask_stft"` (Vía B) | `"waveform"` (Vía A temporal) | `"complex_stft"` (Vía A espectral).
-  - `mask_extraction_mode` (si Vía B): `"projected_real"` ($M^{(proj)}$) | `"magnitude_ratio"` ($M^{(mag)}$), acotado a $[0, 1]$ (o configurable $[0, M_{max}]$ para pruebas documentadas).
-  - `weighting_scheme`: `"arithmetic"` | `"static"` | `"frequency_bands"` | `"time_smooth"`.
-  - `stft_params` (si STFT): `n_fft` (ej. 4096), `hop_length` (ej. 1024), `window` (`hann` con condición COLA garantizada para reconstrucción exacta del Mix cuando $M \equiv 0$).
-  - `weights`: vector $w_k$ o matriz $w_{k,b}$ validada con $w \ge 0$ y $\sum_k w = 1$ en cada banda/instante.
+  - `fusion_domain`: `"mask_stft"` (Vía B) | `"waveform"` (Vía A temporal) | `"complex_stft"` (Vía A espectral complejo).
+  - `mask_extraction_mode` (si `"mask_stft"`): `"projected_real"` ($M^{(proj)}$) | `"magnitude_ratio"` ($M^{(mag)}$), acotado a $[0, 1]$ (con $\varepsilon > 0$ configurable para estabilidad numérica).
+  - `weighting_scheme`: `"arithmetic"` | `"static"` | `"frequency_bands"` | `"time_smooth"` | `"time_frequency"`.
+  - `stft_params` (si `"mask_stft"` o `"complex_stft"`): `n_fft` (ej. 4096), `hop_length` (ej. 1024), `analysis_window` y `synthesis_window` (p. ej. ventana Hann o raíz de Hann simétrica que satisfaga estrictamente la condición **COLA/NOLA** —*Constant/Nonzero Overlap-Add*—), y `center_padding` consistente con recorte exacto a longitud $N$ para evitar alteraciones en los extremos temporales.
+  - `weights`:
+    - `"arithmetic"`: $w_k = 1/K$ implícito.
+    - `"static"`: vector $[w_1, \dots, w_K]$, compartido entre $L$ y $R$.
+    - `"frequency_bands"`: matriz $[\alpha_{k,b}]$ sobre $B$ bandas con curvas de transición solapadas $\phi_b(f)$ ($\sum_b \phi_b(f) = 1$).
+    - `"time_smooth"`: matriz $[w_k(t)]$ por frame con restricción de suavizado temporal (límite máximo de variación entre frames adyacentes).
+    - `"time_frequency"`: tensor $w_k(t,f)$ (o factorización parametrizada $w_k(f)\cdot g_k(t)$ normalizada) provisto en configuración/etapa previa.
+    - **Invariante de validación para todos los esquemas:** $w_k(\cdot) \ge 0$, $\sum_{k=1}^K w_k(\cdot) = 1$ en todo punto evaluado, e igualdad de pesos entre canales $L$ y $R$ ($w_{k,L} = w_{k,R}$).
 
 ### 6.3 Secuencia operativa por canal $c \in \{L, R\}$
 
 Para la rama instrumental (derivación de $SDV_c$):
-1. Si `fusion_domain == "waveform"`:
-   $$\widehat{S}_{inst,c}(n) = \sum_{k=1}^{K_{inst}} w_k \, \hat{s}_{inst,k,c}(n), \qquad SDV_c(n) = x_c(n) - \widehat{S}_{inst,c}(n)$$
-2. Si `fusion_domain == "mask_stft"`:
-   - Calcular $X_c(t,f) = \text{STFT}\{x_c\}$ y $\widehat{S}_{inst,k,c}(t,f) = \text{STFT}\{\hat{s}_{inst,k,c}\}$ con idéntica ventana y hop.
-   - Obtener $M_{inst,k,c}(t,f) \in [0, 1]$ (por proyección o magnitud).
-   - Consensuar: $M_{inst,c}(t,f) = \sum_{k=1}^{K_{inst}} w_k(t,f) \, M_{inst,k,c}(t,f)$ (usando los mismos pesos $w_k$ en L y R).
+1. **Si `fusion_domain == "waveform"` (Vía A temporal):**
+   $$\widehat{S}_{inst,c}(n) = \sum_{k=1}^{K_{inst}} w_k(n) \, \hat{s}_{inst,k,c}(n), \qquad SDV_c(n) = x_c(n) - \widehat{S}_{inst,c}(n)$$
+   *(Nota: con `"arithmetic"` o `"static"`, $w_k(n) = w_k$ constante; con `"time_smooth"`, $w_k(n)$ se interpola suavemente entre frames sin cambios abruptos).*
+2. **Si `fusion_domain == "complex_stft"` (Vía A espectral complejo):**
+   - Calcular $\widehat{S}_{inst,k,c}(t,f) = \text{STFT}\{\hat{s}_{inst,k,c}\}$ para cada entrada $k$ bajo idénticos `stft_params` (COLA/NOLA).
+   - Promediar linealmente en el plano complejo con los pesos reales correspondientes al esquema activo ($w_k$, $w_k(f)$, $w_k(t)$ o $w_k(t,f)$):
+     $$\widehat{S}_{inst,c}(t,f) = \sum_{k=1}^{K_{inst}} w_k(t,f) \, \widehat{S}_{inst,k,c}(t,f)$$
+   - Reconstruir al dominio temporal recortando exactamente a $N$ muestras y restar del Mix Original (o restar en dominio STFT lineal equivalente si el par análisis/síntesis cumple reconstrucción perfecta):
+     $$\hat{s}_{inst,c}(n) = \operatorname{iSTFT}\big(\widehat{S}_{inst,c}(t,f)\big), \qquad SDV_c(n) = x_c(n) - \hat{s}_{inst,c}(n)$$
+   - *Condición operativa:* Al operar sobre espectros complejos, cualquier diferencia de fase entre $\widehat{S}_{inst,k,c}$ produce atenuación en la suma; requiere verificar alineamiento de fase entre entradas.
+3. **Si `fusion_domain == "mask_stft"` (Vía B máscaras proyectadas / magnitud):**
+   - Calcular $X_c(t,f) = \text{STFT}\{x_c\}$ y $\widehat{S}_{inst,k,c}(t,f) = \text{STFT}\{\hat{s}_{inst,k,c}\}$ con idénticos `stft_params`.
+   - Extraer $M_{inst,k,c}(t,f) \in [0, 1]$ (`projected_real` o `magnitude_ratio`).
+   - Consensuar: $M_{inst,c}(t,f) = \sum_{k=1}^{K_{inst}} w_k(t,f) \, M_{inst,k,c}(t,f)$.
    - Derivar desde el Mix Original:
-     $$SDV_c(n) = \text{iSTFT}\Big(\big(1 - M_{inst,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
+     $$SDV_c(n) = \operatorname{iSTFT}\Big(\big(1 - M_{inst,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
 
-Para la rama vocal (derivación de $SDI_c$): procedimiento análogo e independiente usando `voc_estimates` y $M_{voc,c}(t,f)$ para obtener:
-$$SDI_c(n) = \text{iSTFT}\Big(\big(1 - M_{voc,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
+Para la rama vocal (derivación de $SDI_c$): secuencia análoga e independiente usando `voc_estimates`, su esquema de pesos propio y $Mix_c$.
 
-*Verificación de identidad:* Con $M \equiv 0$, $\text{iSTFT}(X_c) \equiv x_c(n)$ a precisión numérica de máquina ($\approx -140\text{ dB}$ en float64 / float32), garantizando que el Mix Original no sufre coloración por la transformada.
+*Condiciones de reconstrucción STFT/iSTFT:* La equivalencia de identidad $\operatorname{iSTFT}(\operatorname{STFT}(x_c)) = x_c$ requiere cumplir conjuntamente las condiciones COLA/NOLA del par de ventanas análisis/síntesis, `hop_length` divisor adecuado de `n_fft` y manejo simétrico de bordes/padding; cualquier implementación futura deberá **medir y verificar numéricamente** el error de reconstrucción directa ($M \equiv 0$) sobre señales de prueba antes de validar el motor (sin asumir cifras no verificadas). Asimismo, cuando $M_c(t,f)$ varía en $(t,f)$, el espectro resultante no es en general STFT-consistente antes de la proyección implícita de la iSTFT.
 
 ### 6.4 Salidas y procedencia
 
@@ -313,10 +330,15 @@ $$SDI_c(n) = \text{iSTFT}\Big(\big(1 - M_{voc,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
      - **(d) Criterios ciegos de consistencia local** (acuerdo respecto al Mix Original, ausencia de sobre-sustracción donde $R_c$ diverge, y estabilidad energética), aunque la estimación automática dinámica de pesos sin referencia pertenece principalmente a las Investigaciones 3 y 4.
 
 2. **¿Cómo caracterizar la complementariedad y dependencia entre modelos?**
-   - Mediante análisis de la matriz de correlación/covarianza de las diferencias $(\widehat{S}_i - \widehat{S}_j)$ por canal y por subbandas de frecuencia sobre muestras reales, además de clasificar cada entrada por **paradigma arquitectónico** (Transformer de subbandas BS/Mel-RoFormer, CNN dispersa SCNet, Híbrido Waveform+STFT HTDemucs, U-Net STFT MDX23C). Dos modelos de paradigmas distintos con baja correlación de error en bandas críticas aportan complementariedad real; dos checkpoints de la misma arquitectura tienen alta dependencia.
+   - Hay que distinguir dos niveles:
+     - *Sin referencia ($s$ desconocido):* Comparar familias arquitectónicas (Transformer por subbandas, CNN dispersa, híbrido waveform+STFT, U-Net STFT) y medir diferencias entre pares $(\widehat{S}_i - \widehat{S}_j)$ por canal y subbandas; esto detecta **desacuerdo entre modelos**, aunque no revela errores idénticos compartidos por todos ellos. Además, una alta correlación $\operatorname{Corr}(\widehat{S}_i, \widehat{S}_j)$ es esperada cuando ambos modelos aciertan sobre la misma señal verdadera y no debe interpretarse automáticamente como redundancia de errores.
+     - *Con mezclas sintéticas de diagnóstico ($s$ conocido):* Calcular la matriz de **correlación entre errores reales** $\operatorname{Corr}(e_i, e_j) = \operatorname{Corr}(\widehat{S}_i - s, \widehat{S}_j - s)$ por banda; esa métrica sí cuantifica si los modelos fallan en las mismas regiones o si son complementarios.
 
 3. **¿Cómo combinar estimaciones provenientes de dominios distintos (waveform vs. espectrograma)?**
-   - El análisis documental indica que la **fusión directa en dominio temporal (`avg_wave`)** es vulnerable a cancelación de fase si existen diferencias de retardo o respuesta en fase entre arquitecturas de waveform y de espectrograma. La estrategia más consistente con el principio invariable del proyecto es **proyectar todas las estimaciones en una STFT común sobre el Mix Original mediante máscaras de proyección real $M^{(proj)}_{k,c}$**, consensuar las máscaras y aplicar la máscara resultante al espectro complejo $X_c(t,f)$ del Mix Original. Esta hipótesis deberá someterse a comparación controlada contra `avg_wave` en fase experimental.
+   - Existen dos alternativas comparables sin declarar ganador previo a las pruebas:
+     - **Vía A (`waveform` / `complex_stft`):** Mantiene la reconstrucción de fase propia de cada modelo, pero exige comprobar alineación temporal y coherencia de fase para evitar cancelación destructiva al sumar estimaciones de arquitecturas distintas.
+     - **Vía B (`mask_stft` con $M^{(proj)}$ o $M^{(mag)}$):** Proyecta todas las salidas sobre la rejilla STFT del Mix Original antes de promediar máscaras reales, evitando interferencia destructiva entre fases de modelos distintos al promediar, aunque queda condicionada a la fase del Mix Original y a las limitaciones de truncamiento/cuadratura de cada tipo de máscara.
+   - Ambas vías deben contrastarse en experimentos controlados sobre música real y diagnósticos sintéticos.
 
 4. **¿Qué estrategia conviene para ponderaciones vocales e instrumentales independientes?**
    - Mantener **configuraciones completamente desacopladas**:
@@ -347,19 +369,20 @@ $$SDI_c(n) = \text{iSTFT}\Big(\big(1 - M_{voc,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
 
 ---
 
-## 8. Etapa 8 — Cierre documental (Propuesta para aprobación)
+## 8. Etapa 8 — Cierre documental (Aprobado documentalmente)
 
 ### 8.1 Resumen de estados de los entregables de Investigación 1
 
-- **Investigación documental (Etapa 1):** Completada (`aprobado documentalmente` pendiente de confirmación).
-- **Análisis de compatibilidad y Diseño conceptual (Etapas 2–3):** Completados (`aprobado documentalmente` pendiente de confirmación).
-- **Análisis de riesgos, Criterios y Especificación técnica (Etapas 4–6):** Completados (`aprobado documentalmente` pendiente de confirmación).
+- **Investigación documental (Etapa 1):** **`aprobado documentalmente`**.
+- **Análisis de compatibilidad y Diseño conceptual (Etapas 2–3):** **`aprobado documentalmente`**.
+- **Análisis de riesgos, Criterios y Especificación técnica (Etapas 4–6):** **`aprobado documentalmente`**.
+- **Auditoría documental y cierre (Etapas 7–8):** **`aprobado documentalmente`** (cierre aprobado el 9 de diciembre de 2026).
 - **Evaluación objetiva y prueba auditiva real sobre música:** **`no ejecutado` / `no evaluado`** (bloqueado intencionalmente por Sección 10 hasta autorización explícita).
 - **Implementación de motor:** **`no implementado`** (decisión de arquitectura de 1, 2 o 3 motores aplazada hasta cerrar el resto de investigaciones según Sección 3).
 
 ### 8.2 Decisiones registradas
 
-1. Se adopta la **Media aritmética en Vía B (máscaras proyectadas $M^{(proj)} \in [0,1]$ sobre STFT común)** junto con **Media aritmética en Vía A (`avg_wave`)** como el par de referencia base para comparar todas las investigaciones futuras.
+1. Se adoptan como **par de referencias base comparables** la **Media aritmética en Vía B (máscaras sobre STFT común)** y la **Media aritmética en Vía A (`waveform` / `avg_wave`)**, sin declarar ninguna como ganadora hasta realizar comparaciones controladas.
 2. En consensos por promedio/ponderación, los pesos $w_k$, $w_k(f)$ y $w_k(t)$ se mantendrán **simétricos entre canales L y R** para no distorsionar el campo estéreo del Mix Original, evaluando las estimaciones $L$ y $R$ de forma independiente.
 3. La variante 5 (**ponderación tiempo-frecuencia $w_k(t,f)$ libre o aprendida**) queda documentada en su formulación pero se restringe su diseño operativo a lo que resuelvan las **Investigaciones 3 (adaptativos)** y **4 (estadísticos)**, para no introducir heurísticas ad-hoc no justificadas.
 4. No se asume la participación obligatoria de modelos *De-Reverb* ni *Karaoke*; su eventual inclusión como entrada en SDV o SDI requiere justificación específica por caso.
@@ -371,4 +394,4 @@ $$SDI_c(n) = \text{iSTFT}\Big(\big(1 - M_{voc,c}(t,f)\big) \cdot X_c(t,f)\Big)$$
 - **Definición final de pesos por banda:** Queda abierta la calibración empírica de $w_k(f)$ hasta que se autoricen experimentos controlados con un conjunto específico de modelos de MVSEP.
 
 ---
-*Documento listo para revisión y cierre formal de la Investigación 1 antes de iniciar la Investigación 2 — Consensos robustos.*
+*Cierre documental aprobado el 9 de diciembre de 2026. Línea habilitada para continuar con la Investigación 2 — Consensos robustos.*
