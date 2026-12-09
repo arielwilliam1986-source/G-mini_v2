@@ -12,8 +12,8 @@
 | Línea | Tema | Estado documental | Estado experimental / audio | Documento |
 | :--- | :--- | :--- | :--- | :--- |
 | **Investigación 1** | Promedios y ponderaciones | **`aprobado documentalmente`** *(actualizado tras auditoría técnica)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_1_Promedios_y_Ponderaciones.md](./Investigacion_1_Promedios_y_Ponderaciones.md) |
-| **Investigación 2** | Consensos robustos | **`en investigación`** *(borrador revisado tras auditoría; cierre documental pendiente de aprobación)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_2_Consensos_Robustos.md](./Investigacion_2_Consensos_Robustos.md) |
-| **Investigación 3** | Consensos adaptativos y selección | **`pendiente`** *(bloqueada hasta aprobación formal del cierre de Investigación 2)* | **`no ejecutado`** | — |
+| **Investigación 2** | Consensos robustos | **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica y correcciones H9–H14; no implica validación experimental ni implementación)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_2_Consensos_Robustos.md](./Investigacion_2_Consensos_Robustos.md) |
+| **Investigación 3** | Consensos adaptativos y selección | **`autorizada para iniciar investigación documental`** *(habilitada conforme a la Opción C tras cierre documental de Investigación 2; redacción no iniciada)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | — |
 | **Investigación 4** | Consensos estadísticos y probabilísticos | **`pendiente`** | **`no ejecutado`** | — |
 | **Investigación 5** | Fusiones específicas para audio | **`pendiente`** | **`no ejecutado`** | — |
 | **Investigación 6** | Consensos híbridos (exploratoria) | **`pendiente`** *(condicional a Investigaciones 1–5)* | **`no ejecutado`** | — |

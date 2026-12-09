@@ -57,7 +57,7 @@
 
 ### 1.3 Investigación 2 — Segunda ronda de auditoría técnica (Hallazgos H9–H14)
 
-Todos los puntos siguientes fueron auditados y corregidos directamente en `Investigacion_2_Consensos_Robustos.md`:
+Todos los puntos siguientes fueron auditados, corregidos y revisados en `Investigacion_2_Consensos_Robustos.md`, quedando resueltos a nivel documental para el cierre administrativo de la Investigación 2 (sin representar validación experimental ni autorización de implementación):
 
 1. **H9 — Punto de ruptura de la mediana para $K$ par y convención explícita (Etapas 1.1, 1.3, 2.1, 3.2 y 8.2):**
    - *Hallazgo:* Se indicaba de forma imprecisa un punto de ruptura de `≈ 50%` para la mediana sin distinguir $K$ par e impar ni fijar la convención en $K$ par.
@@ -95,7 +95,7 @@ Todos los puntos siguientes fueron auditados y corregidos directamente en `Inves
 - **Precisiones de Investigación 1 registradas para la futura especificación de implementación:**
   1. **STFT/iSTFT:** Verificación numérica explícita del error de reconstrucción de identidad ($\operatorname{iSTFT}(\operatorname{STFT}(x)) \approx x$, equivalente a $M \equiv 0$ en $SDV = \operatorname{iSTFT}((1-M)X)$) bajo las condiciones COLA/NOLA del par análisis/síntesis, `hop_length` divisor de `n_fft` y manejo simétrico de bordes/padding a longitud exacta $N$ cuando se autorice código de prueba.
   2. **Exportación PCM:** Especificación exacta de profundidad de bits, formato de muestra y regla de cuantización/recorte determinista al escribir WAV sin aplicar dither, normalización, limitación ni postprocesado prohibido.
-- **Secuencia Opción C y `README.md`:** `Investigacion_2_Consensos_Robustos.md` permanece en estado **`en investigación`** (revisada tras H9–H14 y lista para revisión de cierre; **no ejecutado** / **no evaluado** / **no implementado**) e Investigación 3 permanece **`pendiente`** y bloqueada. Dado que el estado documental formal de las tres líneas no ha cambiado todavía, `public/investigaciones/README.md` se conserva sin alteraciones.
+- **Secuencia Opción C y `README.md`:** Tras la revisión de H9–H14, `Investigacion_2_Consensos_Robustos.md` recibe cierre administrativo **`aprobado documentalmente`** (manteniéndose **`no ejecutado`**, **`no evaluado`** auditivamente y **`no implementado`**), y la **Investigación 3 (Consensos adaptativos y selección)** queda **`autorizada para iniciar investigación documental`** conforme a la Opción C (sin iniciar aún su redacción). `public/investigaciones/README.md` fue actualizado para reflejar este cambio de estado administrativo.
 
 ---
 
@@ -112,8 +112,8 @@ Todos los puntos siguientes fueron auditados y corregidos directamente en `Inves
 
 ## 3. Estado documental y dictamen técnico
 
-- **Investigación 1 — Promedios y ponderaciones:** **`aprobado documentalmente`** *(conservada sin reapertura; pendientes únicamente sus dos precisiones de implementación STFT/PCM para fase de código; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
-- **Investigación 2 — Consensos robustos:** **`en investigación`** *(correcciones H9–H14 completadas y verificadas matemáticamente a nivel documental; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
-- **Investigación 3 — Consensos adaptativos y selección:** **`pendiente`** *(bloqueada hasta aprobación explícita de cierre de Investigación 2 conforme a Opción C)*.
-- **Dictamen técnico:** **CORRECCIONES H9–H14 RESUELTAS A NIVEL DOCUMENTAL — PENDIENTE DE REVISIÓN Y APROBACIÓN DE CIERRE DE INVESTIGACIÓN 2.** No se declara `"APPROVED"` unilateralmente ni se da por validada experimentalmente, dado que la validación empírica en audio real, la calibración de hiperparámetros y las pruebas auditivas permanecen abiertas por restricción expresa del proyecto.
+- **Investigación 1 — Promedios y ponderaciones:** Conserva su estado **`aprobado documentalmente`** *(sin reapertura; pendientes únicamente sus dos precisiones de implementación STFT/PCM para una futura fase de código; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
+- **Investigación 2 — Consensos robustos:** **`aprobado documentalmente`** *(hallazgos H9–H14 corregidos y revisados; cierre documental aprobado conforme a Opción C)*. **Se registra expresamente que esta aprobación documental no representa validación experimental en audio real, ni evaluación auditiva, ni autorización de implementación de motores (`no ejecutado` / `no evaluado` / `no implementado`).**
+- **Investigación 3 — Consensos adaptativos y selección:** **`autorizada para iniciar investigación documental`** conforme a la secuencia **Opción C** tras el cierre documental de Investigación 2 *(redacción aún no iniciada; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
+- **Dictamen técnico:** **INVESTIGACIÓN 2 APROBADA DOCUMENTALMENTE TRAS CORRECCIÓN Y REVISIÓN DE HALLAZGOS H9–H14 — HABILITADA LA INVESTIGACIÓN 3 (SOLO INVESTIGACIÓN DOCUMENTAL, OPCIÓN C).** La validez auditiva real, la calibración empírica de hiperparámetros y cualquier implementación o ejecución sobre audio permanecen expresamente pendientes y bloqueadas hasta nueva autorización.
 
