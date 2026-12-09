@@ -40,7 +40,7 @@
 
 ---
 
-### 1.2 Investigación 2 — Consensos robustos
+### 1.2 Investigación 2 — Consensos robustos (Ronda inicial)
 
 1. **Protección de detalles musicales legítimos (Secciones 2.3, 4.1, 6.4 y 8.2):**
    - *Hallazgo:* Aunque el riesgo estaba mencionado, faltaban condiciones explícitas de no-aplicabilidad y salvaguardas operativas.
@@ -55,18 +55,65 @@
 
 ---
 
-### 1.3 Coherencia documental
+### 1.3 Investigación 2 — Segunda ronda de auditoría técnica (Hallazgos H9–H14)
 
-- **Secuencia Opción C:** Se dejó explícito en `Investigacion_2_Consensos_Robustos.md` y en `README.md` que Investigación 1 está **`aprobado documentalmente`**, Investigación 2 permanece **`en investigación`** (revisada tras auditoría, **pendiente de aprobación de cierre**) e Investigación 3 queda **`pendiente`** y bloqueada hasta cerrar Investigación 2.
-- **Estado de ejecución:** Ninguna investigación se presenta como probada auditivamente ni ejecutada (`no ejecutado` / `no evaluado` / `no implementado`).
+Todos los puntos siguientes fueron auditados y corregidos directamente en `Investigacion_2_Consensos_Robustos.md`:
+
+1. **H9 — Punto de ruptura de la mediana para $K$ par y convención explícita (Etapas 1.1, 1.3, 2.1, 3.2 y 8.2):**
+   - *Hallazgo:* Se indicaba de forma imprecisa un punto de ruptura de `≈ 50%` para la mediana sin distinguir $K$ par e impar ni fijar la convención en $K$ par.
+   - *Justificación matemática y corrección:* Se explicitó la convención estándar: $y_{((K+1)/2)}$ para $K$ impar y $\frac{y_{(K/2)} + y_{(K/2+1)}}{2}$ para $K$ par. Bajo el punto de ruptura en muestras finitas (Donoho & Huber, 1983), contaminar $K/2$ entradas hacia un extremo invade uno de los dos estadísticos centrales en $K$ par, por lo que el máximo de contaminaciones toleradas sin ruptura es $m_{\max} = \lfloor (K-1)/2 \rfloor$ y el umbral de ruptura es $\varepsilon^*_{\text{break}} = \frac{\lfloor (K+1)/2 \rfloor}{K}$. En particular, para $K=4$ solo se tolera $1/4 = 25\%$ y se rompe con $2/4 = 50\%$ (y con $K=2$, $m_{\max}=0$). Se corrigió la misma fórmula para la mediana geométrica en $\mathbb{C}$.
+
+2. **H10 — Puntos de ruptura de medias recortadas y winsorizadas simétricas y asimétricas (Etapas 1.3, 3.2, 6.1 y 6.2):**
+   - *Hallazgo:* Las fórmulas y descripciones de tolerancia en recortes asimétricos y en la media winsorizada carecían de justificación formal y omitían el colapso de la cota global cuando una cola tiene recorte nulo.
+   - *Justificación matemática y corrección:* Con $p_{\text{low}}$ y $p_{\text{high}}$ extremos descartados (o sustituidos al valor frontera en winsorizada) y condición $K - p_{\text{low}} - p_{\text{high}} \ge 2$, las entradas frontera $M_{(p_{\text{low}}+1)}$ y $M_{(K-p_{\text{high}})}$ permanecen libres de contaminación mientras existan $\le p_{\text{low}}$ contaminaciones inferiores o $\le p_{\text{high}}$ superiores. Por tanto, los umbrales exactos son $\varepsilon^*_{\text{break, low}} = \frac{p_{\text{low}}+1}{K}$, $\varepsilon^*_{\text{break, high}} = \frac{p_{\text{high}}+1}{K}$ y $\varepsilon^*_{\text{break, global}} = \frac{\min(p_{\text{low}}, p_{\text{high}})+1}{K}$ ($m_{\max,\text{global}} = \min(p_{\text{low}}, p_{\text{high}})$), iguales tanto para media recortada como winsorizada. Se documentó explícitamente que si en recorte asimétrico se fija $p=0$ en una cola, la protección global cae a $1/K$ ($m_{\max,\text{global}}=0$).
+
+3. **H11 — Distinción entre punto de ruptura, función de influencia acotada y función redescendente (Etapas 1.1 y 1.3):**
+   - *Hallazgo:* Se mezclaban propiedades de $\operatorname{IF}$ acotada, redescenso y punto de ruptura, con afirmaciones excesivas sobre la robustez de Huber y Tukey *biweight*.
+   - *Justificación matemática y corrección:* Se separaron formalmente los tres conceptos: $\varepsilon^*$ (tolerancia en muestras finitas), $\operatorname{IF}$ acotada ($\sup_r |\psi(r)| < \infty$) y función redescendente ($\psi(r) \to 0$, que vuelve no convexo el objetivo). Se aclaró que Huber ($\rho_H$ convexa, $\psi$ acotada pero no redescendente) nunca asigna peso cero y en $K$ pequeño ($K=3$) depende críticamente de $\delta \hat{\sigma}$ (sin garantía universal independiente de escala), y que Tukey *biweight* ($\rho_T$ no convexa y redescendente) no garantiza un punto de ruptura superior al de Huber o la mediana por riesgo de mínimos locales, colapso total de pesos o enmascaramiento por $\hat{\sigma}$.
+
+4. **H12 — Comportamiento determinista ante casos borde en IRLS y Weiszfeld, especialmente $K=3$ (Etapas 2.1, 4.2, 6.2 y 6.3):**
+   - *Hallazgo:* Faltaba especificar qué ocurre cuando $\text{MAD}=0$ (muy frecuente en $K=3$ si dos máscaras coinciden en $0$ o $1$), si $\hat{\sigma}$ resulta insuficiente, si todos los pesos de Tukey se anulan, si un denominador es nulo o si IRLS no converge en `max_iters`.
+   - *Corrección:* Se añadieron reglas deterministas obligatorias en la Etapa 6.3:
+     - Piso estricto $\sigma_{\min} > 0$ (prohibido $\sigma_{\min}=0$; en `complex_stft`, piso relativo $\sigma_{\min,c} = \alpha_{\min}\cdot\max(\operatorname{median}_k \|Z_{k,c}\|_2, \varepsilon_{\text{amp}})$).
+     - Si $W_{\text{sum},c}^{(r)} \le \text{den\_eps}$ (incluido el caso $w_k^{(T)}=0\ \forall k$ en Tukey), abortar IRLS y retornar $\theta_c^{(0)}$ incrementando `irls_fallback_zero_weight`.
+     - Si al alcanzar `max_iters` persiste $\|\theta_c^{(r_{\max})} - \theta_c^{(r_{\max}-1)}\| \ge \text{tol}$: en Huber (convexo dado $\hat{\sigma}_c$) retornar $\theta_c^{(r_{\max})}$ acotado a $[0,1]$ en Vía B; en Tukey (no convexo) elegir entre $\theta_c^{(r_{\max})}$ y $\theta_c^{(0)}$ el que minimice el objetivo $J(\theta)$ (garantizando no empeorar respecto a la mediana inicial), registrando `irls_non_converged`.
+     - Regularización de Weiszfeld ($\varepsilon_w > 0$) y fallback lineal para `geometric_median`.
+
+5. **H13 — Definición matemática completa de `joint_lr_distance` (Etapas 4.2, 6.2 y 6.3):**
+   - *Hallazgo:* `joint_lr_distance` aparecía solo como nombre de modo sin formulación de normalización independiente L/R ni protección frente a asimetrías de energía estéreo.
+   - *Justificación matemática y corrección:* Se especificó el cálculo de escala independiente $\hat{\sigma}_c$ y residuo adimensional $u_{k,c}^{(r)} = (y_{k,c} - \theta_c^{(r)})/\hat{\sigma}_c$ para $c \in \{L, R\}$ (con piso proporcional a energía local en `complex_stft`), compuerta de canal silencioso $\gamma_c \in \{0,1\}$ controlada por `silent_channel_ratio` ($\tau_{\text{sil}}$) para impedir que un canal mudo contamine al canal activo, distancia RMS normalizada $u_{k,\text{joint}}^{(r)} = \sqrt{(\gamma_L |u_{k,L}^{(r)}|^2 + \gamma_R |u_{k,R}^{(r)}|^2)/(\gamma_L + \gamma_R)}$ que conserva invariantes los umbrales $\delta$ y $c_T$, y actualización separada de $\theta_L$ y $\theta_R$ sin mezclar ni promediar jamás las señales L y R.
+
+6. **H14 — Desacuerdo estadístico vs. error acústico y criterio acústico obligatorio (Etapas 1.1, 3.2, 4.1, 5.1, 5.2, 6.4, 7.3 y 8.2):**
+   - *Hallazgo:* Se requería reforzar que atenuar o descartar un modelo minoritario no equivale a detectar un defecto musical.
+   - *Corrección:* Se dejó explícito en toda la investigación que un modelo atenuado o descartado refleja únicamente desacuerdo estadístico respecto a la tendencia central del conjunto, no un error acústico comprobado; un modelo minoritario puede preservar consonantes, respiraciones, transitorios, reverberación vocal o detalles instrumentales legítimos ausentes en los demás. Se alinearon las métricas de `report.json` y los criterios auditivos (naturalidad vocal, espacialidad, reverberación y limpieza instrumental) sobre las propiedades estadísticas.
+
+---
+
+### 1.4 Coherencia documental y estado de Investigación 1
+
+- **Investigación 1 (aprobación conservada):** Mantiene su estado **`aprobado documentalmente`** sin reabrir su documento (`Investigacion_1_Promedios_y_Ponderaciones.md` no fue modificado).
+- **Precisiones de Investigación 1 registradas para la futura especificación de implementación:**
+  1. **STFT/iSTFT:** Verificación numérica explícita del error de reconstrucción de identidad ($\operatorname{iSTFT}(\operatorname{STFT}(x)) \approx x$, equivalente a $M \equiv 0$ en $SDV = \operatorname{iSTFT}((1-M)X)$) bajo las condiciones COLA/NOLA del par análisis/síntesis, `hop_length` divisor de `n_fft` y manejo simétrico de bordes/padding a longitud exacta $N$ cuando se autorice código de prueba.
+  2. **Exportación PCM:** Especificación exacta de profundidad de bits, formato de muestra y regla de cuantización/recorte determinista al escribir WAV sin aplicar dither, normalización, limitación ni postprocesado prohibido.
+- **Secuencia Opción C y `README.md`:** `Investigacion_2_Consensos_Robustos.md` permanece en estado **`en investigación`** (revisada tras H9–H14 y lista para revisión de cierre; **no ejecutado** / **no evaluado** / **no implementado**) e Investigación 3 permanece **`pendiente`** y bloqueada. Dado que el estado documental formal de las tres líneas no ha cambiado todavía, `public/investigaciones/README.md` se conserva sin alteraciones.
 
 ---
 
 ## 2. Lista de cuestiones todavía abiertas
 
-1. **Validación auditiva y cuantitativa sin referencia propia:** Ninguna variante de Investigación 1 ni de Investigación 2 ha sido ejecutada sobre audio real; todas las conclusiones siguen siendo estrictamente documentales.
-2. **Comparación controlada Vía A vs. Vía B:** Falta comprobar en escucha real y diagnósticos sintéticos si `avg_wave` / `complex_stft` o `mask_stft` ($M^{(proj)}$ / $M^{(mag)}$) preserva mejor aire vocal, transitorios y reverberación al derivar SDV/SDI del Mix Original.
-3. **Calibración de parámetros en Investigación 2:** Quedan abiertos los valores efectivos de umbral $\delta$ (Huber), $c_T$ (Tukey), piso de escala $\sigma_{\min}$ cuando $\text{MAD} \to 0$ y recorte $(p_{\text{low}}, p_{\text{high}})$.
-4. **Impacto estéreo de la selección marginal L/R:** Falta verificar experimentalmente si seleccionar modelos independientemente por canal en `median` / `tukey` genera *stereo jitter* y si `joint_lr_distance` lo corrige sin alterar el panorama natural.
-5. **Medición de error de reconstrucción STFT/iSTFT ($M \equiv 0$):** Debe verificarse numéricamente sobre la implementación futura antes de evaluar máscaras.
-6. **Manejo de modelos que preservan detalles en minoría:** Queda abierto cómo combinar o seleccionar cuando solo 1 modelo aporta un rasgo legítimo, cuestión que heredará la **Investigación 3 (Consensos adaptativos y selección)** una vez cerrada la Investigación 2.
+1. **Validación auditiva y cuantitativa en audio real (Inv. 1 y Inv. 2):** Ninguna variante de Investigación 1 ni de Investigación 2 ha sido implementada ni ejecutada sobre audio real; todas las conclusiones siguen siendo estrictamente documentales.
+2. **Comparación controlada Vía A vs. Vía B:** Falta comprobar experimentalmente si `avg_wave` / `median_wave` / `complex_stft` o `mask_stft` ($M^{(proj)}$ / $M^{(mag)}$) preserva mejor naturalidad vocal, aire, reverberación y transitorios al derivar SDV y SDI del Mix Original.
+3. **Calibración empírica de parámetros en Investigación 2:** Quedan pendientes de determinación experimental los valores óptimos de $\delta$ (Huber), $c_T$ (Tukey), pisos de escala ($\sigma_{\min}$, $\alpha_{\min}$), umbral de canal silencioso $\tau_{\text{sil}}$, `max_iters`/`tol` y asimetría de recorte $(p_{\text{low}}, p_{\text{high}})$.
+4. **Impacto estéreo real de `independent_lr` vs. `joint_lr_distance`:** Falta verificar auditivamente si la selección robusta independiente por canal genera *stereo jitter* en pasajes musicales reales y si `joint_lr_distance` lo mitiga sin degradar la espacialidad ni el panorama L/R.
+5. **Precisiones de implementación heredadas de Investigación 1:** Permanecen abiertas para la futura fase de implementación (sin reabrir la aprobación documental de Inv. 1) la verificación numérica de reconstrucción STFT/iSTFT (COLA/NOLA y bordes a longitud $N$) y la especificación operativa de exportación PCM (profundidad de bits y redondeo/clipping sin postprocesado).
+6. **Imposibilidad intrínseca de resolver detalles legítimos minoritarios mediante dispersión pura:** Cuando solo un modelo minoritario conserva información musical legítima, ningún agregador robusto basado únicamente en desacuerdo inter-modelo puede distinguirla de un artefacto aislado; esta limitación queda documentada como frontera y punto de partida para la futura **Investigación 3 (Consensos adaptativos y selección)** una vez aprobado el cierre de Investigación 2.
+
+---
+
+## 3. Estado documental y dictamen técnico
+
+- **Investigación 1 — Promedios y ponderaciones:** **`aprobado documentalmente`** *(conservada sin reapertura; pendientes únicamente sus dos precisiones de implementación STFT/PCM para fase de código; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
+- **Investigación 2 — Consensos robustos:** **`en investigación`** *(correcciones H9–H14 completadas y verificadas matemáticamente a nivel documental; **`no ejecutado`** / **`no evaluado`** / **`no implementado`**)*.
+- **Investigación 3 — Consensos adaptativos y selección:** **`pendiente`** *(bloqueada hasta aprobación explícita de cierre de Investigación 2 conforme a Opción C)*.
+- **Dictamen técnico:** **CORRECCIONES H9–H14 RESUELTAS A NIVEL DOCUMENTAL — PENDIENTE DE REVISIÓN Y APROBACIÓN DE CIERRE DE INVESTIGACIÓN 2.** No se declara `"APPROVED"` unilateralmente ni se da por validada experimentalmente, dado que la validación empírica en audio real, la calibración de hiperparámetros y las pruebas auditivas permanecen abiertas por restricción expresa del proyecto.
+
