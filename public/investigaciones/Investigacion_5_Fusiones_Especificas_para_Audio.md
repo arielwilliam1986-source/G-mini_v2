@@ -3,7 +3,7 @@
 **Proyecto:** SDV-SDI_SGM  
 **Plan de referencia:** Plan maestro de investigación — Nuevas arquitecturas de consenso para SDV-SDI (v1.0)  
 **Línea:** Investigación 5 — Fusiones específicas para audio  
-**Estado:** **`en investigación`** *(investigación documental — revisión correctiva H5-01 a H5-08, actualización puntual H5-07/H5-08; **no aprobada documentalmente**, pendiente de auditoría técnica independiente; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
+**Estado:** **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica independiente `READY_FOR_DOCUMENTARY_APPROVAL` y confirmación formal del usuario; hallazgos **H5-01 a H5-08** resueltos; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
 **Fecha:** 9 de diciembre de 2026  
 
 ---
@@ -347,7 +347,7 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
 3. **Brecha entre métricas de consistencia/SDR y calidad perceptual:** Ninguna métrica matemática definida en la Sección 5.1 sustituye la evaluación auditiva humana en auriculares y monitores.
 
 ### 8.3 Estado administrativo y experimental actual
-- **Estado documental:** **`en investigación`** *(revisión correctiva H5-01 a H5-08, actualización puntual H5-07/H5-08 de Investigación 5; **no aprobada documentalmente**, pendiente de auditoría técnica independiente conforme a la Opción C)*.
+- **Estado documental:** **`aprobado documentalmente`** *(cierre documental aprobado tras dictamen favorable de auditoría técnica independiente `READY_FOR_DOCUMENTARY_APPROVAL` y confirmación formal del usuario; hallazgos **H5-01 a H5-08** resueltos conforme a la Opción C; no implica validación experimental ni implementación)*.
 - **Estado experimental y de código:** **`no ejecutado`** / **`no evaluado`** auditivamente / **`no implementado`**.
 
 ---
@@ -378,4 +378,4 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
 22. **Yu, C.-Y., & Cheuk, K.-W. (2021).** *Danna-Sep: Unite to separate them all.* ISMIR Workshop on Music Demixing (MDX 2021). URL: [https://arxiv.org/abs/2112.03752](https://arxiv.org/abs/2112.03752).
 
 ---
-*Documento en revisión correctiva H5-01 a H5-08 (actualización puntual H5-07/H5-08) de Investigación 5 (`en investigación`; no aprobada documentalmente, no ejecutado, no evaluado auditivamente, no implementado) conforme al Plan Maestro SDV-SDI.*
+*Cierre documental aprobado de Investigación 5 (`aprobado documentalmente`, dictamen `READY_FOR_DOCUMENTARY_APPROVAL`, hallazgos H5-01 a H5-08 resueltos; no ejecutado, no evaluado auditivamente, no implementado) conforme al Plan Maestro SDV-SDI.*

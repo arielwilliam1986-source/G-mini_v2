@@ -7,7 +7,7 @@
 - Investigación 1 — Promedios y ponderaciones (`aprobado documentalmente`)  
 - Investigación 2 — Consensos robustos (`aprobado documentalmente`)  
 - Investigación 3 — Consensos adaptativos y selección (`aprobado documentalmente`)  
-**Estado:** **`en investigación`** *(versión revisada: correcciones **H4-01 a H4-06** aplicadas y corrección **H4-07** incorporada pendiente de auditoría independiente; **no aprobada documentalmente**; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
+**Estado:** **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica independiente `READY_FOR_DOCUMENTARY_APPROVAL` y confirmación formal del usuario; hallazgos **H4-01 a H4-07** resueltos; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
 **Fecha:** 9 de diciembre de 2026  
 
 ---
@@ -28,7 +28,7 @@ De acuerdo con la **Estrategia Opción C** (Sección 3), las **Reglas invariable
    - Este documento es **exclusivamente investigación documental**.
    - **No** se implementan motores, **no** se modifican motores archivados (`motor_sinfonico.py`, Motor Propio Dual v2, Motor Fusión Dual v2), **no** se ejecutan separaciones ni pruebas sobre audio real, **no** se fijan valores empíricos arbitrarios como calibrados, **no** se presentan hipótesis como resultados demostrados y **no** se declara ningún método ganador.
 3. **Estatus administrativo:**
-   - Esta investigación se registra explícitamente como **`en investigación`** y **no está aprobada documentalmente**; su eventual cierre documental quedará sujeto a auditoría técnica independiente y aprobación explícita del usuario conforme a la Opción C.
+   - Esta investigación cuenta con **cierre documental aprobado (`aprobado documentalmente`)** tras auditoría técnica independiente (`READY_FOR_DOCUMENTARY_APPROVAL`) y aprobación formal del usuario conforme a la Opción C; dicha aprobación **no** constituye validación auditiva ni experimental, **no** declara método ganador y **no** autoriza la implementación ni modificación de motores.
 
 ---
 
@@ -440,11 +440,11 @@ Además de `SDV.wav`, `SDI.wav` y trazabilidad base:
 
 ---
 
-## 8. Etapa 8 — Estado preliminar, limitaciones y cuestiones abiertas (No aprobada)
+## 8. Etapa 8 — Cierre documental, limitaciones y cuestiones abiertas
 
 ### 8.1 Estado administrativo y técnico actual
 
-- **Estado documental:** **`en investigación`** *(correcciones **H4-01 a H4-06** aplicadas y revisadas; corrección **H4-07** aplicada pendiente de auditoría independiente; **no aprobada documentalmente** conforme a la Opción C)*.
+- **Estado documental:** **`aprobado documentalmente`** *(cierre documental aprobado tras dictamen favorable de auditoría técnica independiente `READY_FOR_DOCUMENTARY_APPROVAL` y confirmación formal del usuario; hallazgos **H4-01 a H4-07** resueltos conforme a la Opción C; no implica validación experimental ni implementación)*.
 - **Estado experimental y de código:** **`no ejecutado`** / **`no evaluado`** auditivamente / **`no implementado`**.
 
 ### 8.2 Limitaciones estructurales y cuestiones abiertas
@@ -483,4 +483,4 @@ Además de `SDV.wav`, `SDI.wav` y trazabilidad base:
 22. **Yao, Y., Vehtari, A., Simpson, D., & Gelman, A. (2018).** *Using Stacking to Average Bayesian Predictive Distributions.* Bayesian Analysis, 13(3), 917–1007.
 
 ---
-*Revisión correctiva de Investigación 4: H4-01 a H4-06 aplicados y H4-07 incorporado pendiente de auditoría independiente (`en investigación`; no aprobada documentalmente, no ejecutado, no evaluado auditivamente, no implementado) conforme a la Opción C del Plan Maestro.*
+*Cierre documental aprobado de Investigación 4 (`aprobado documentalmente`, dictamen `READY_FOR_DOCUMENTARY_APPROVAL`, hallazgos H4-01 a H4-07 resueltos; no ejecutado, no evaluado auditivamente, no implementado) conforme a la Opción C del Plan Maestro.*
