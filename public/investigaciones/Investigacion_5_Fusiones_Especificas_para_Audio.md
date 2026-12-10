@@ -3,7 +3,7 @@
 **Proyecto:** SDV-SDI_SGM  
 **Plan de referencia:** Plan maestro de investigación — Nuevas arquitecturas de consenso para SDV-SDI (v1.0)  
 **Línea:** Investigación 5 — Fusiones específicas para audio  
-**Estado:** **`en investigación`** *(investigación documental — revisión correctiva H5-01 a H5-08; **no aprobada documentalmente**, pendiente de auditoría técnica independiente; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
+**Estado:** **`en investigación`** *(investigación documental — revisión correctiva H5-01 a H5-08, actualización puntual H5-07/H5-08; **no aprobada documentalmente**, pendiente de auditoría técnica independiente; **no ejecutado**, **no evaluado** auditivamente, **no implementado**)*  
 **Fecha:** 9 de diciembre de 2026  
 
 ---
@@ -249,9 +249,12 @@ Con $|\Delta\phi| = 60^\circ$, ya queda sin cancelar el $100\%$ de la amplitud d
 ## 5. Etapa 5 — Criterios de evaluación y alternativas candidatas para experimentación futura
 
 ### 5.1 Criterios objetivos (diagnósticos, no concluyentes)
-- Medición diagnóstica de inconsistencia STFT tras modificación TF (cuyo valor depende de la máscara/pesos, la ventana, el *hop* y la señal), protegida frente a norma nula mediante piso numérico $\varepsilon_{\text{norm}} > 0$:
-  $$\delta_{\text{STFT}}(c) = \begin{cases} \dfrac{\big\|\mathcal{S}(\mathcal{S}^\dagger(\widehat{S}_c)) - \widehat{S}_c\big\|_F}{\|\widehat{S}_c\|_F}, & \text{si } \|\widehat{S}_c\|_F > \varepsilon_{\text{norm}} \\ 0 \quad (\text{con bandera diagnóstica }\texttt{below\_norm\_floor}), & \text{si } \|\widehat{S}_c\|_F \le \varepsilon_{\text{norm}} \end{cases}$$
-- Índice de cancelación inter-modelo: $\rho_{\text{cancel}}(t,b) = \frac{|\sum w_k \widehat{S}_k|}{\sum w_k |\widehat{S}_k|}$ evaluado únicamente en celdas con $\sum w_k |\widehat{S}_k| > \varepsilon_{\text{norm}}$ (omitiendo o marcando como `silent_bin` las celdas nulas para evitar indeterminaciones $0/0$); valores significativamente $<1$ señalan regiones donde la fusión compleja/onda pierde energía por discrepancia de fase entre arquitecturas.
+- Medición diagnóstica de inconsistencia STFT tras modificación TF (cuyo valor depende de la máscara/pesos, la ventana, el *hop* y la señal), protegida frente a norma global nula mediante el umbral global independiente $\varepsilon_{\text{global}} \in \mathbb{R}_{>0}$ (`stft_global_norm_floor`, expresado en unidades de norma de Frobenius de la matriz STFT completa del canal):
+  $$\delta_{\text{STFT}}(c) = \begin{cases} \dfrac{\big\|\mathcal{S}(\mathcal{S}^\dagger(\widehat{S}_c)) - \widehat{S}_c\big\|_F}{\|\widehat{S}_c\|_F}, & \text{si } \|\widehat{S}_c\|_F > \varepsilon_{\text{global}} \\ \texttt{null} \quad (\text{no evaluable; estado }\texttt{below\_norm\_floor}), & \text{si } \|\widehat{S}_c\|_F \le \varepsilon_{\text{global}} \end{cases}$$
+  Cuando la norma global no supera $\varepsilon_{\text{global}}$, la métrica **no** se registra como $0$ (evitando confundir falta de señal con consistencia perfecta $\delta_{\text{STFT}} = 0$).
+- Índice local de cancelación inter-modelo, protegido frente a denominadores locales nulos mediante el umbral local independiente $\varepsilon_{\text{cancel}} \in \mathbb{R}_{>0}$ (`cancel_denom_floor`, expresado en unidades de magnitud espectral local por celda/banda $(t,b)$):
+  $$\rho_{\text{cancel}}(t,b) = \begin{cases} \dfrac{\big|\sum_k w_{k,c}(t,b)\,\widehat{S}_{k,c}(t,b)\big|}{\sum_k w_{k,c}(t,b)\,|\widehat{S}_{k,c}(t,b)|}, & \text{si } \sum_k w_{k,c}(t,b)\,|\widehat{S}_{k,c}(t,b)| > \varepsilon_{\text{cancel}} \\ \texttt{null} \quad (\text{celda excluida; motivo }\texttt{silent\_bin}), & \text{si } \sum_k w_{k,c}(t,b)\,|\widehat{S}_{k,c}(t,b)| \le \varepsilon_{\text{cancel}} \end{cases}$$
+  El promedio $\bar{\rho}_{\text{cancel}}$ se calcula únicamente sobre celdas evaluables; si ninguna celda supera $\varepsilon_{\text{cancel}}$, $\bar{\rho}_{\text{cancel}} = \texttt{null}$ con motivo `all_bins_silent`. Debe distinguirse estrictamente: (i) una celda sin energía suficiente (`silent_bin`, no evaluable `null`), (ii) una celda evaluable con cancelación inter-modelo real ($\sum w_k |\widehat{S}_k| > \varepsilon_{\text{cancel}}$ y $\rho_{\text{cancel}} \to 0$ por oposición de fase), y (iii) una métrica global no evaluable (`below_norm_floor`, $\delta_{\text{STFT}} = \texttt{null}$).
 - Tasa de activación de recorte ($[0,1]$ o $[0, M_{\max}]$) y frecuencia de celdas bajo piso de energía $|X_c|^2 \le E_{\text{floor}}$.
 - Métricas de referencia en datasets con stems limpios (SDR/SIR/SAR de BSSEval sobre $SDV$ y $SDI$, documentadas por separado sin equipararlas con calidad perceptual).
 
@@ -281,9 +284,13 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
 - `stft_params` (si aplica STFT): `n_fft`, `hop_length`, `window_type`, parámetros duales de análisis/síntesis y frecuencia de cruce en `"multi_res_subband"`. Debe separarse estrictamente:
   1. **Reconstrucción de la STFT original sin modificar ($X_c = \mathcal{S}(x_c)$):** Se exige validez del esquema de análisis/síntesis —en síntesis normalizada por solapamiento-suma (WOLA / mínimos cuadrados), basta cumplir la condición **NOLA** (denominador estrictamente positivo en todo el soporte), cobertura completa de tramas y parámetros compatibles (`istft_unmodified_roundtrip_check == true`); **COLA** (suma constante de ventanas) solo es exigible en síntesis lineal directa sin normalización y no debe imponerse universalmente como condición necesaria.
   2. **Reconstrucción tras modificar la representación TF ($\widehat{S}_c = M_c \cdot X_c$ o $\sum w_k \widehat{S}_k$):** Una STFT modificada en $(t,f)$ **no tiene por qué ser consistente** ni corresponder exactamente a la STFT de ninguna señal temporal ($\widehat{S}_c \notin \operatorname{Im}(\mathcal{S})$), por lo que aunque la iSTFT esté bien definida bajo NOLA, el error $\delta_{\text{STFT}}(c)$ se registra únicamente como diagnóstico dependiente de la máscara, la ventana, el *hop* y la señal.
-- `ratio_safety_params`: `den_eps` ($\varepsilon_{\text{den}} > 0$), `num_eps` ($\varepsilon_{\text{num}} > 0$), `mask_floor_eps` ($\varepsilon_{\text{floor}} > 0$), `mix_energy_floor` ($E_{\text{floor}} > 0$), `stft_norm_floor` ($\varepsilon_{\text{norm}} > 0$), `max_ratio_clip` ($M_{\max} \ge 1$).
-- `mask_and_phase_params`: `mask_clip_min` ($0$), `mask_clip_max` ($1$), `phase_cancel_eps` (para `"magnitude_with_cpx_phase"` ante $|\sum w_k \widehat{S}_k| \to 0$).
+- `ratio_safety_params`: `den_eps` ($\varepsilon_{\text{den}} > 0$, unidades de amplitud espectral local), `num_eps` ($\varepsilon_{\text{num}} > 0$, unidades de amplitud espectral local), `mask_floor_eps` ($\varepsilon_{\text{floor}} > 0$, adimensional en $[0,1)$), `mix_energy_floor` ($E_{\text{floor}} > 0$, unidades de potencia espectral local $|X_c(t,f)|^2$), `max_ratio_clip` ($M_{\max} \ge 1$, adimensional).
+- `diagnostic_floor_params` (umbrales independientes por escala):
+  - `stft_global_norm_floor` ($\varepsilon_{\text{global}} \in \mathbb{R}_{>0}$, unidades de norma global de Frobenius $\|\widehat{S}_c\|_F$ de la matriz STFT completa del canal).
+  - `cancel_denom_floor` ($\varepsilon_{\text{cancel}} \in \mathbb{R}_{>0}$, unidades de magnitud espectral local por celda/banda $\sum_k w_k |\widehat{S}_k(t,b)|$).
+- `mask_and_phase_params`: `mask_clip_min` ($0$), `mask_clip_max` ($1$), `phase_cancel_eps` ($\in \mathbb{R}_{>0}$, unidades de magnitud espectral local de $|\sum w_k \widehat{S}_{k,c}(t,f)|$ para `"magnitude_with_cpx_phase"`).
 - `low_energy_fallback_mode`: comportamiento determinista por representación cuando $|X_c(t,f)|^2 \le E_{\text{floor}}$ (en modos de máscara/ratio respecto a $X_c$: `"zero_output"` [$M=0 \Rightarrow \widehat{S}_c=0$] o `"direct_complex_blend"` [$\sum w_k \widehat{S}_{k,c}$ sin dividir por $X_c$]; nunca *passthrough* del Mix Original).
+- `unreliable_phase_fallback_mode`: comportamiento determinista para `"magnitude_with_cpx_phase"` cuando ni la suma compleja ponderada ni $X_c(t,f)$ disponen de referencia de fase fiable (`"zero_output"` [$\widehat{S}_c(t,f)=0$] o `"direct_complex_blend"` [conservar el fasor $\sum w_{k,c}\widehat{S}_{k,c}(t,f)$ directamente sin extraer ángulo ni recurrir a $\angle X_c$]; coherente con `low_energy_fallback_mode`, sin inventar fase sintética).
 - `stereo_mode`: `"strict_independent_lr"` (obligatorio e invariable).
 
 ### 6.3 Secuencia operativa conceptual y salvaguardas deterministas
@@ -292,11 +299,14 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
    - Si `"waveform"`, combinar directamente en dominio temporal con pesos normalizados ($\sum w_k = 1$).
    - Si representación STFT/máscara/ratio, aplicar STFT común verificando reconstrucción exacta de la **STFT sin modificar** $X_c$ bajo NOLA y parámetros compatibles antes de cualquier modificación.
    - En todo cociente por $X_c$, en celdas donde $|X_c(t,f)|^2 \le E_{\text{floor}}$ aplicar exactamente el modo configurado en `low_energy_fallback_mode` (`"zero_output"` o `"direct_complex_blend"` sobre $\{\widehat{S}_{k,c}\}$), sin dividir por cero ni inyectar señal de mezcla, y registrar `low_energy_fallback_bins`.
-   - En `"magnitude_with_cpx_phase"`, si $|\sum w_k \widehat{S}_{k,c}| \le \text{phase\_cancel\_eps}$, conmutar deterministamente la referencia de fase a $\angle X_c(t,f)$ registrando `cpx_phase_cancel_fallback`.
+   - En `"magnitude_with_cpx_phase"`, aplicar la cascada determinista de referencia de fase en tres pasos:
+     1. Comprobar si la suma compleja ponderada está suficientemente condicionada ($\big|\sum_{k=1}^K w_{k,c}(t,f)\,\widehat{S}_{k,c}(t,f)\big| > \text{phase\_cancel\_eps}$); en caso afirmativo, emplear $\hat{\phi}_c = \angle \sum_k w_{k,c}\widehat{S}_{k,c}$.
+     2. Si no está condicionada, comprobar si el Mix Original dispone de energía fiable ($|X_c(t,f)|^2 > E_{\text{floor}}$); únicamente en ese caso adoptar $\hat{\phi}_c = \angle X_c(t,f)$ como **referencia de fase común aproximada** (sin confundirla con exactitud respecto a $\angle S_c$), registrando `cpx_phase_mix_fallback_bins`.
+     3. Si **tampoco** $|X_c(t,f)|^2 > E_{\text{floor}}$ (ninguna de ambas referencias es fiable), **no** recurrir a $\angle X_c$ ni inventar una fase sintética: ejecutar `unreliable_phase_fallback_mode` (`"zero_output"` o `"direct_complex_blend"`) y registrar `cpx_phase_unreliable_fallback_bins`.
    - En fusión multi-resolución, verificar continuidad de ganancia en bandas de cruce y reconstrucción sin desfase residual entre subbandas.
 3. **Derivación independiente y trazabilidad (`report.json`):**
    - Calcular $SDV_c = Mix_c - \widehat{S}_{inst,c}$ y $SDI_c = Mix_c - \widehat{S}_{voc,c}$ por canal, sin postprocesado oculto (sin EQ, limitación, normalización ni *downmix*).
-   - Registrar en `report.json` por rama y canal: `fusion_representation`, parámetros STFT y verificación NOLA / *roundtrip* de $X_c$, índice diagnóstico de cancelación $\bar{\rho}_{\text{cancel}}$, métrica diagnóstica $\delta_{\text{STFT}}(c)$ (y bandera `below_norm_floor` si aplica), contadores `low_energy_fallback_bins` y `cpx_phase_cancel_fallback`, y diagnóstico del residuo $R_c = Mix_c - (SDV_c + SDI_c)$.
+   - Registrar en `report.json` por rama y canal: `fusion_representation`, parámetros STFT y verificación NOLA / *roundtrip* de $X_c$, umbrales aplicados (`stft_global_norm_floor`, `cancel_denom_floor`, `mix_energy_floor`, `phase_cancel_eps`), métricas y estados de omisión (`delta_stft`: `float | null`, `delta_stft_status`: `"evaluated"` | `"below_norm_floor"`; `rho_cancel_mean`: `float | null`, `rho_cancel_status`: `"evaluated"` | `"all_bins_silent"`; `silent_bin_count`), contadores y motivos de fallback (`low_energy_fallback_bins`, `cpx_phase_mix_fallback_bins`, `cpx_phase_unreliable_fallback_bins`), y diagnóstico del residuo $R_c = Mix_c - (SDV_c + SDI_c)$.
 
 ---
 
@@ -332,12 +342,12 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
 3. **Necesidad de experimentación comparativa sin ganador anticipado:** Las vías principales que preservan alineación temporal y marco de referencia compartido (`waveform` alineado, `complex_stft`, `soft_mask_proj`/`soft_mask_mag`, junto con la exploración acotada de `log_ratio` con piso y `multi_res_subband`) presentan compromisos teóricos complementarios que solo pueden dirimirse mediante escucha auditiva controlada sobre canciones reales.
 
 ### 8.2 Limitaciones y cuestiones abiertas
-1. **Parámetros STFT y pisos numéricos sin calibrar:** La ventana óptima ($N_{\text{fft}}$, *hop*), $\varepsilon_{\text{den}}$, $\varepsilon_{\text{num}}$, $\varepsilon_{\text{floor}}$, $E_{\text{floor}}$, $\varepsilon_{\text{norm}}$, $M_{\max}$ y frecuencias de cruce multi-resolución no pueden determinarse analíticamente sin pruebas reales.
+1. **Parámetros STFT y pisos numéricos sin calibrar:** La ventana óptima ($N_{\text{fft}}$, *hop*), $\varepsilon_{\text{den}}$, $\varepsilon_{\text{num}}$, $\varepsilon_{\text{floor}}$, $E_{\text{floor}}$, $\varepsilon_{\text{global}}$, $\varepsilon_{\text{cancel}}$, `phase_cancel_eps`, $M_{\max}$ y frecuencias de cruce multi-resolución no pueden determinarse analíticamente sin pruebas reales.
 2. **Dependencia del comportamiento interno de modelos MVSEP externos:** No conocemos *a priori* el grado exacto de dispersión de fase en altas frecuencias entre salidas WAV de arquitecturas específicas (e.g. HTDemucs vs. BS-RoFormer vs. SCNet), lo que determinará la severidad real de la cancelación en `waveform`/`complex_stft`.
 3. **Brecha entre métricas de consistencia/SDR y calidad perceptual:** Ninguna métrica matemática definida en la Sección 5.1 sustituye la evaluación auditiva humana en auriculares y monitores.
 
 ### 8.3 Estado administrativo y experimental actual
-- **Estado documental:** **`en investigación`** *(revisión correctiva H5-01 a H5-08 de Investigación 5; **no aprobada documentalmente**, pendiente de auditoría técnica independiente conforme a la Opción C)*.
+- **Estado documental:** **`en investigación`** *(revisión correctiva H5-01 a H5-08, actualización puntual H5-07/H5-08 de Investigación 5; **no aprobada documentalmente**, pendiente de auditoría técnica independiente conforme a la Opción C)*.
 - **Estado experimental y de código:** **`no ejecutado`** / **`no evaluado`** auditivamente / **`no implementado`**.
 
 ---
@@ -368,4 +378,4 @@ Reutiliza la infraestructura común especificada en Investigación 1–4: valida
 22. **Yu, C.-Y., & Cheuk, K.-W. (2021).** *Danna-Sep: Unite to separate them all.* ISMIR Workshop on Music Demixing (MDX 2021). URL: [https://arxiv.org/abs/2112.03752](https://arxiv.org/abs/2112.03752).
 
 ---
-*Documento en revisión correctiva H5-01 a H5-08 de Investigación 5 (`en investigación`; no aprobada documentalmente, no ejecutado, no evaluado auditivamente, no implementado) conforme al Plan Maestro SDV-SDI.*
+*Documento en revisión correctiva H5-01 a H5-08 (actualización puntual H5-07/H5-08) de Investigación 5 (`en investigación`; no aprobada documentalmente, no ejecutado, no evaluado auditivamente, no implementado) conforme al Plan Maestro SDV-SDI.*
