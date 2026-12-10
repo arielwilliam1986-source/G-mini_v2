@@ -15,7 +15,7 @@
 | **Investigación 2** | Consensos robustos | **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica y correcciones H9–H14; no implica validación experimental ni implementación)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_2_Consensos_Robustos.md](./Investigacion_2_Consensos_Robustos.md) |
 | **Investigación 3** | Consensos adaptativos y selección | **`aprobado documentalmente`** *(cierre documental aprobado tras auditoría técnica independiente final `READY_FOR_DOCUMENTARY_APPROVAL`; no implica validación auditiva ni implementación)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_3_Consensos_Adaptativos_y_Seleccion.md](./Investigacion_3_Consensos_Adaptativos_y_Seleccion.md) |
 | **Investigación 4** | Consensos estadísticos y probabilísticos | **`en investigación`** *(autorizada para investigación documental tras el cierre de Inv. 3; no aprobada documentalmente)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_4_Consensos_Estadisticos_y_Probabilisticos.md](./Investigacion_4_Consensos_Estadisticos_y_Probabilisticos.md) |
-| **Investigación 5** | Fusiones específicas para audio | **`pendiente`** | **`no ejecutado`** | — |
+| **Investigación 5** | Fusiones específicas para audio | **`en investigación`** *(investigación documental inicial autorizada por encargo del usuario; no aprobada documentalmente)* | **`no ejecutado`** / **`no evaluado`** / **`no implementado`** | [Investigacion_5_Fusiones_Especificas_para_Audio.md](./Investigacion_5_Fusiones_Especificas_para_Audio.md) |
 | **Investigación 6** | Consensos híbridos (exploratoria) | **`pendiente`** *(condicional a Investigaciones 1–5)* | **`no ejecutado`** | — |
 
 ---
