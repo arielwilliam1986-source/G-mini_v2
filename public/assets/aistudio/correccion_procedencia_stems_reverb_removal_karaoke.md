@@ -2,7 +2,7 @@
 
 **Proyecto:** `SDV-SDI_SGM`  
 **Complementa y corrige:** §2 de [aclaracion_alcance_fase1_fase2_modelos_MVSEP.md](./aclaracion_alcance_fase1_fase2_modelos_MVSEP.md) *(se conservan íntegros `modelos_MVSEP_d3a21fa0.md` y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` sin modificarlos)*  
-**Referencias normativas consultadas:** `Proyecto SDV-SDI_SGM — Estado y continuidad.txt` (§3 y §4), antecedentes auditados de `SDV-SDI_SGM` (`orquestador_maestro.py`, `MANIFEST_SEP_SDV-SDI.json`, `manifest_genio.json`, `ORCHESTRATOR_SPEC.md`, `SOURCE_AUDIT.md`) y metadatos públicos de catálogo/demo MVSEP (`sep_type=22` y `sep_type=49`)  
+**Referencias normativas consultadas:** `Proyecto SDV-SDI_SGM — Estado y continuidad.txt` (§3 y §4), antecedentes auditados de `SDV-SDI_SGM` (`orquestador_maestro.py`, `MANIFEST_SEP_SDV-SDI.json`, `manifest_genio.json`, `ORCHESTRATOR_SPEC.md`, `SOURCE_AUDIT.md`) y metadatos/documentación públicos de MVSEP (`/en/full_api`, `/api/app/algorithms` y `/api/app/demo` para `sep_type=22` y `sep_type=49`)  
 **Estado experimental:** `C7: NOT_EXECUTED`  
 **Alcance:** Exclusivamente documental — resuelve la colisión histórica sobre las señales `A, B, C, D, E` separando las ejecuciones de **Reverb Removal** y **Karaoke**. No repite el inventario de modelos MVSEP, no modifica la matriz general de candidatos, no altera las Investigaciones 1–6 ni cambia las fórmulas aprobadas.  
 **Etiquetas epistémicas:** `DOCUMENTED_FACT` · `THEORETICAL_DEDUCTION` · `UNKNOWN`
@@ -75,7 +75,7 @@ Conservando íntegras las denominaciones históricas del protocolo (`Restored`, 
 |---|---|---|---|
 | **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `A`: `Restored` | `Restored` (clave `restored`) | Emitido en variantes Roformer `model_type` `5, 6, 7, 9` **solo** cuando `add_opt2="0"` (*Extract vocals*). |
 | **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `B`: `Instrum` | `Instrum` (clave `instrum`) | Emitido junto con `Restored` cuando `add_opt2="0"` (*Extract vocals*). |
-| **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `D_R`: `NoReverb` | `Noreverb` (clave `noreverb` en `model_type` `5, 6, 7`) / **`No reverb (dry)`** (clave `dry` en `model_type="9"`) | Con `add_opt2="1"` (*Use as is*), `sep_type=22` solo emite el par de reverberación (`Noreverb`/`No reverb (dry)` y `Reverb`), **sin** `A` (`Restored`) ni `B` (`Instrum`). *(Nota: en `add_opt2="0"` también emite `Reverb` y `Vocals`, que no sustituyen a `C` ni `E` de Karaoke)*. |
+| **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `D_R`: `NoReverb` | `Noreverb` (clave `noreverb` en `model_type` `5, 6, 7`) / **`No reverb (dry)`** (clave `dry` en `model_type="9"`) | Aparece tanto con **`add_opt2="0"`** (*Extract vocals*) en las variantes documentadas `model_type` `5, 6, 7, 9` —donde permite obtener **`A` (`Restored`) y `D_R` dentro de una misma ejecución** junto con `B` (`Instrum`), `Reverb`/`Other` y `Vocals` (`UNKNOWN` para `model_type` `1, 2, 3, 4`)— como con **`add_opt2="1"`** (*Use as is*), configuración en la que `sep_type=22` emite únicamente el par de reverberación (`Noreverb`/`No reverb (dry)` y `Reverb`/`Other`), sin `A` ni `B`. No debe asumirse `add_opt2="1"` como única vía para obtener `D_R`. |
 | **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `C`: `Back vocals` | `Back vocals` (clave `vocals-back`) | Presente con `add_opt2="1"` (*Extract vocals first*) en las variantes documentadas, y con `add_opt2="0"` en `model_type` `6, 8`. |
 | **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `D_K`: `Lead vocals` | `Lead vocals` (clave `vocals-lead`) | Emitido en todas las variantes de `sep_type=49`. |
 | **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `E`: `Full vocals` | `Full vocals` (clave `vocals-full`) | Emitido **únicamente** cuando `add_opt2="1"` (*Extract vocals first*), junto con `Instrumental only` (`instrum-only`) y `Back vocals + instrumental` (`back-instrum`). |
@@ -85,6 +85,20 @@ Conservando íntegras las denominaciones históricas del protocolo (`Restored`, 
 - **`UNKNOWN` (origen histórico de la mezcla `[A]..[E]`):** No consta en los documentos del repositorio qué ejecución o flujo histórico exacto generó originalmente la asociación conjunta de `C`/`D`/`E` bajo el epígrafe de Reverb Removal en `Estado y continuidad.txt` §3 ni el nombre literal de archivos reales con etiquetas `[A]..[E]` (ya consignado como `UNKNOWN` en `SOURCE_AUDIT.md` y `ORCHESTRATOR_SPEC.md`).
 - **`UNKNOWN` (identidad numérica exacta de `Full vocals` frente a `C + D_K`):** No se ha verificado experimentalmente si en `sep_type=49` (`add_opt2="1"`) la salida `Full vocals` (`E`) coincide muestra a muestra con `Back vocals + Lead vocals` (`C + D_K`) o presenta diferencias del pre-extractor vocal.
 - **`UNKNOWN` (equivalencia exacta frente al residuo `Reverb` de `sep_type=22`):** No se asume ni se inventa equivalencia entre el stem `Reverb` de `sep_type=22` y el stem `C` (`Back vocals`) de `sep_type=49`.
+
+### 3.4 Distinción documental de identificadores MVSEP (`id`, `render_id`, `sep_type`, `algorithm_id`)
+
+Según verificación directa sobre `/en/full_api`, `/api/app/algorithms` y `/api/app/demo?algorithm_id=...` (`DOCUMENTED_FACT`), estos cuatro campos **no son equivalentes ni intercambiables entre sí**:
+
+| Campo | Rol documental verificado en MVSEP | `Reverb Removal (noreverb)` | `MVSep Karaoke (lead/back vocals)` |
+|---|---|---|---|
+| `id` | Clave primaria interna del registro en `/api/app/algorithms`. | `23` | `48` |
+| `render_id` | Identificador público de tipo de separación (*«Separation type value (ID)»* en `/en/full_api`). | `22` | `49` |
+| `sep_type` | Parámetro de creación en API (`/en/full_api`); toma el valor correspondiente a **`render_id`** (no a `id`). | `22` | `49` |
+| `algorithm_id` *(query `/api/app/demo`)* | Parámetro GET de `/api/app/demo?algorithm_id=...`. Documentado literalmente en `/en/full_api`: *«Values match `render_id` from the GET SEPARATION TYPES endpoint»*. | **`22`** (`?algorithm_id=22` → *Reverb Removal*; en cambio `?algorithm_id=23` devuelve *MDX B*) | **`49`** (`?algorithm_id=49` → *MVSep Karaoke*; en cambio `?algorithm_id=48` devuelve *MelBand Roformer*) |
+| `algorithm_id` *(anidado en `/api/app/algorithms`)* | Clave foránea interna dentro de `algorithm_fields[]` / `price_rules[]` / `translations[]`; apunta a la clave primaria **`id`** (no a `render_id`). | `23` | `48` |
+
+- **Regla de no extrapolación (`UNKNOWN`):** Fuera de `/en/full_api`, `/api/app/algorithms` y `/api/app/demo?algorithm_id=...`, cualquier otro parámetro interno o endpoint no documentado que utilice `algorithm_id` permanece como **`UNKNOWN`** y no debe asumirse equivalente.
 
 ---
 
@@ -104,7 +118,7 @@ Su aplicación operativa queda **condicionada a la disponibilidad y compatibilid
      - **`add_opt2="1"` (`Use as is`, valor por defecto):** en todas las variantes documentadas (`model_type` `0, 2, 3, 5, 6, 7, 8, 9`), **solo emite 2 archivos** (`Noreverb`/`Dry` y `Reverb`/`Other`), **sin** generar `Restored` (`A`), `Instrum` (`B`) ni `Vocals`.
    - **`UNKNOWN`:** En `output_variants` de `sep_type=22` no figuran registros derivados con `add_opt2="0"` para las variantes Roformer **`model_type` `1, 2, 3, 4`**; por tanto, su conjunto exacto de salidas en `add_opt2="0"` permanece **`UNKNOWN`** sin ejecución real.
 2. **¿Requieren configuraciones distintas de `add_opt2`?**
-   - **`DOCUMENTED_FACT`:** Para obtener conjuntamente `A` y `D_R` en una sola corrida **no** se usan configuraciones distintas de `add_opt2`, sino obligatoriamente **`add_opt2="0"`** en las variantes que emiten el bloque de 5 salidas (`5, 6, 7, 9`). Por el contrario, **`add_opt2="1"` nunca produce `A`**; combinar un `D_R` obtenido con `add_opt2="1"` junto con un `A` obtenido con `add_opt2="0"` implica **configuraciones distintas de `add_opt2`** (preprocesamiento incompatible de entrada).
+   - **`DOCUMENTED_FACT`:** Para obtener conjuntamente `A` y `D_R` en una sola corrida **no** se usan configuraciones distintas de `add_opt2`, sino obligatoriamente **`add_opt2="0"`** en las variantes que emiten el bloque de 5 salidas (`5, 6, 7, 9`). Por el contrario, **`add_opt2="1"` nunca produce `A`**; combinar un `D_R` obtenido con `add_opt2="1"` junto con un `A` obtenido con `add_opt2="0"` implica **configuraciones o preprocesamientos distintos cuya compatibilidad no está garantizada**.
 3. **¿Requieren ejecuciones independientes?**
    - **`DOCUMENTED_FACT` + `THEORETICAL_DEDUCTION`:** Dentro de una corrida con `add_opt2="0"` (variantes verificadas `5, 6, 7, 9`), `A` y `D_R` proceden de la **misma ejecución** de `sep_type=22` (aunque el servidor ejecute internamente un preproceso vocal previo no especificado en detalle). Si en cambio `D_R` se obtiene mediante `add_opt2="1"` (por ejemplo sobre una pista vocal separada aparte) y `A` procede de otra corrida, entonces sí constituyen **ejecuciones independientes** cuya coherencia mutua **no está garantizada** (`UNKNOWN`).
 
