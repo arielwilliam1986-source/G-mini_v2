@@ -88,8 +88,46 @@ Conservando íntegras las denominaciones históricas del protocolo (`Restored`, 
 
 ---
 
-## 4. Límites de autorización y cumplimiento
+## 4. Compatibilidad operativa de `A` y `D_R` en `Reverb Removal` (`sep_type=22`)
 
-- **Documentos anteriores conservados:** `modelos_MVSEP_d3a21fa0.md` y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` permanecen intactos; este documento actúa como **complemento independiente** de corrección documental sobre `Reverb Removal` y `Karaoke`.
+Las fórmulas originales se conservan literalmente sin modificación ni sustitución:
+
+$$SDV_2 = M - A + D_R, \qquad I = A - D_R$$
+
+Su aplicación operativa queda **condicionada a la disponibilidad y compatibilidad real** de las señales de entrada `A` (`Restored`) y `D_R` (`NoReverb` / `No reverb (dry)`). No se infiere compatibilidad ni validez numérica únicamente porque ambas procedan de `sep_type=22`.
+
+### 4.1 Verificación sobre ejecución, `add_opt2` y concurrencia de salidas
+
+1. **¿Pueden obtenerse `A` y `D_R` en una misma ejecución y configuración?**
+   - **`DOCUMENTED_FACT`:** En los metadatos públicos de MVSEP (`/api/app/algorithms`, `/api/app/demo?algorithm_id=22` y `/api/separation/get` para demos públicas), `Reverb Removal (noreverb)` (`sep_type=22`) expone `add_opt2` (*Preprocess* / `extract_type`) con dos opciones:
+     - **`add_opt2="0"` (`Extract vocals (needed for Mel/BS Roformer)`):** en `output_variants` y demos públicas verificadas de las variantes **`model_type` `5` (*Sucial v2*), `6` (*DeReverb room*), `7` (*DeReverb stereo*) y `9` (*MVSep Team 2026.07*)**, **una misma ejecución** genera simultáneamente 5 archivos: `Vocals`, `Instrum` (`B`), `Noreverb`/`Dry` (`D_R`), `Reverb`/`Other` y **`Restored` (`A`)**.
+     - **`add_opt2="1"` (`Use as is`, valor por defecto):** en todas las variantes documentadas (`model_type` `0, 2, 3, 5, 6, 7, 8, 9`), **solo emite 2 archivos** (`Noreverb`/`Dry` y `Reverb`/`Other`), **sin** generar `Restored` (`A`), `Instrum` (`B`) ni `Vocals`.
+   - **`UNKNOWN`:** En `output_variants` de `sep_type=22` no figuran registros derivados con `add_opt2="0"` para las variantes Roformer **`model_type` `1, 2, 3, 4`**; por tanto, su conjunto exacto de salidas en `add_opt2="0"` permanece **`UNKNOWN`** sin ejecución real.
+2. **¿Requieren configuraciones distintas de `add_opt2`?**
+   - **`DOCUMENTED_FACT`:** Para obtener conjuntamente `A` y `D_R` en una sola corrida **no** se usan configuraciones distintas de `add_opt2`, sino obligatoriamente **`add_opt2="0"`** en las variantes que emiten el bloque de 5 salidas (`5, 6, 7, 9`). Por el contrario, **`add_opt2="1"` nunca produce `A`**; combinar un `D_R` obtenido con `add_opt2="1"` junto con un `A` obtenido con `add_opt2="0"` implica **configuraciones distintas de `add_opt2`** (preprocesamiento incompatible de entrada).
+3. **¿Requieren ejecuciones independientes?**
+   - **`DOCUMENTED_FACT` + `THEORETICAL_DEDUCTION`:** Dentro de una corrida con `add_opt2="0"` (variantes verificadas `5, 6, 7, 9`), `A` y `D_R` proceden de la **misma ejecución** de `sep_type=22` (aunque el servidor ejecute internamente un preproceso vocal previo no especificado en detalle). Si en cambio `D_R` se obtiene mediante `add_opt2="1"` (por ejemplo sobre una pista vocal separada aparte) y `A` procede de otra corrida, entonces sí constituyen **ejecuciones independientes** cuya coherencia mutua **no está garantizada** (`UNKNOWN`).
+
+### 4.2 Condiciones requeridas para considerar compatibles `A` y `D_R` (`THEORETICAL_DEDUCTION` + `DOCUMENTED_FACT`)
+
+Para que $I = A - D_R$ y $SDV_2 = M - A + D_R$ sean operativamente consistentes sobre un mismo caso de prueba, deben coincidir simultáneamente las siguientes condiciones (condiciones necesarias de consistencia documental, **no** prueba experimental):
+1. **Mezcla de origen ($M$) idéntica:** mismo archivo original sin ediciones intermedias, misma frecuencia de muestreo (`SR`), igual número exacto de muestras, geometría estéreo L/R conservada sin *downmix* mono y sin cambios de ganancia, normalización o polaridad (`Estado y continuidad.txt` §4.1–§4.6).
+2. **Mismo algoritmo y variante (`sep_type=22` y mismo `model_type`):** no cruzar `A` de un `model_type` con `D_R` de otro `model_type`.
+3. **Misma configuración y preproceso (`add_opt2` homogéneo):** proceder preferentemente de la **misma ejecución con `add_opt2="0"`**; si existieran flujos separados, debería constar identidad exacta del extractor vocal previo, alineación temporal por canal y escala idéntica.
+4. **Alineación estéreo independiente L/R y fidelidad de cabecera:** verificar igual duración, `SR`, ausencia de desplazamiento temporal entre `A`, `D_R` y `M`, y mantener la advertencia vigente de `Estado y continuidad.txt` §3 (*no confundir `D_R` con `A`, no asumir `M = A − D_R`, ni generalizar `D_R ≈ A − B`*).
+
+### 4.3 Aspectos que permanecen `UNKNOWN` (compatibilidad no validada)
+
+- **`UNKNOWN` (definición matemática exacta de `Restored (A)` en MVSEP):** MVSEP no publica en su documentación ni en `/api/app/algorithms` el cálculo interno exacto con el que construye `Restored` (por ejemplo, si equivale exactamente a `Instrum + Noreverb`, si aplica reescalado/limitación, recorte, *resampling* interno o suma ponderada con la mezcla original).
+- **`UNKNOWN` (identidad numérica real de $I = A - D_R$):** Sin ejecutar modelos ni medir audio real, **no puede demostrarse** que `A − D_R` cancele limpiamente la componente vocal seca `D_R` ni que reproduzca fielmente el instrumental sin residuos de fase o desajuste de ganancia.
+- **`UNKNOWN` (comportamiento en variantes `model_type` `1, 2, 3, 4` con `add_opt2="0"` y en audio real con `headroom` > `0 dBFS`):** No consta en metadatos públicos si emiten idéntico conjunto de 5 stems o si cambian profundidad de bits/escala respecto a `M`.
+- **Estado de validación:** La compatibilidad operativa de `A` y `D_R` **no se declara validada experimentalmente** (`C7: NOT_EXECUTED`).
+
+---
+
+## 5. Límites de autorización y cumplimiento
+
+- **Documentos anteriores conservados:** `modelos_MVSEP_d3a21fa0.md` y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` permanecen intactos; este documento consolida la corrección documental sobre `Reverb Removal` y `Karaoke`.
 - **Prohibiciones respetadas:** No se ejecutaron modelos MVSEP, no se descargó ni procesó audio, no se modificó código ni motores, no se alteraron las Investigaciones 1–6 ni `Estado y continuidad.txt`, no se reabrieron decisiones aprobadas y no se declaró `C7` ejecutado.
 - **Estado experimental:** **`C7: NOT_EXECUTED`**.
+
