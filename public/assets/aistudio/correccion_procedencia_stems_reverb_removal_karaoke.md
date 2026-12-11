@@ -1,0 +1,95 @@
+# CORRECCIÓN DOCUMENTAL — PROCEDENCIA DE STEMS EN REVERB REMOVAL Y KARAOKE
+
+**Proyecto:** `SDV-SDI_SGM`  
+**Complementa y corrige:** §2 de [aclaracion_alcance_fase1_fase2_modelos_MVSEP.md](./aclaracion_alcance_fase1_fase2_modelos_MVSEP.md) *(se conservan íntegros `modelos_MVSEP_d3a21fa0.md` y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` sin modificarlos)*  
+**Referencias normativas consultadas:** `Proyecto SDV-SDI_SGM — Estado y continuidad.txt` (§3 y §4), antecedentes auditados de `SDV-SDI_SGM` (`orquestador_maestro.py`, `MANIFEST_SEP_SDV-SDI.json`, `manifest_genio.json`, `ORCHESTRATOR_SPEC.md`, `SOURCE_AUDIT.md`) y metadatos públicos de catálogo/demo MVSEP (`sep_type=22` y `sep_type=49`)  
+**Estado experimental:** `C7: NOT_EXECUTED`  
+**Alcance:** Exclusivamente documental — resuelve la colisión histórica sobre las señales `A, B, C, D, E` separando las ejecuciones de **Reverb Removal** y **Karaoke**. No repite el inventario de modelos MVSEP, no modifica la matriz general de candidatos, no altera las Investigaciones 1–6 ni cambia las fórmulas aprobadas.  
+**Etiquetas epistémicas:** `DOCUMENTED_FACT` · `THEORETICAL_DEDUCTION` · `UNKNOWN`
+
+---
+
+## 1. Separación de ejecuciones (Grupo R vs. Grupo K)
+
+En documentos previos (`Estado y continuidad.txt` §3 y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` §2.1) coexistían bajo un mismo conjunto simbólico (`A, B, C, D, E`) salidas procedentes de dos tipos de ejecución distintos. Se documentan ambos grupos como **ejecuciones independientes**:
+
+### 1.1 Grupo R — Reverb Removal
+
+| Símbolo | Salida (protocolo original) |
+|---|---|
+| `A` | `Restored` |
+| `B` | `Instrum` |
+| `D_R` | `NoReverb` |
+
+- **Fórmulas originales intactas:**
+  $$SDV_1 = M - B$$
+  $$SDV_2 = M - A + D_R$$
+- **Relación instrumental asociada a `SDV_2`:**
+  $$I = A - D_R$$
+
+### 1.2 Grupo K — Karaoke
+
+| Símbolo | Salida (protocolo original) |
+|---|---|
+| `C` | `Back vocals` |
+| `D_K` | `Lead vocals` |
+| `E` | `Full vocals` |
+
+- **Fórmulas originales intactas:**
+  $$SDI_1 = M - E$$
+  $$SDI_2 = M - C - D_K$$
+
+### 1.3 Distinción explícita entre `D_R` y `D_K`
+
+Los subíndices **`R`** y **`K`** son **aclaraciones documentales** introducidas exclusivamente para distinguir **dos archivos diferentes identificados anteriormente con la misma letra `D`**:
+- **`D_R`** designa la salida `NoReverb` (voz seca sin reverberación ni instrumental) generada por una ejecución de **Reverb Removal** (Grupo R), utilizada en `SDV_2 = M − A + D_R` y en la estimación instrumental `I = A − D_R`.
+- **`D_K`** designa la salida `Lead vocals` generada por una ejecución de **Karaoke** (Grupo K), utilizada en `SDI_2 = M − C − D_K` junto con `C` (`Back vocals`).
+
+La adopción de los subíndices `D_R` y `D_K` **no modifica ni sustituye** las fórmulas ni el protocolo original; únicamente evita atribuir a `Reverb Removal` los stems propios de `Karaoke` o tratar ambos archivos `D` como si fueran la misma señal.
+
+---
+
+## 2. Reglas de procedencia obligatorias
+
+1. **`A`, `B` y `D_R`** pertenecen exclusivamente al **Grupo R — Reverb Removal**.
+2. **`C`, `D_K` y `E`** pertenecen exclusivamente al **Grupo K — Karaoke**.
+3. **`D_R` y `D_K` no son el mismo archivo ni tienen la misma procedencia.**
+4. **No combinar señales de ejecuciones distintas** sin respetar de forma explícita las fórmulas correspondientes a cada grupo.
+5. **No contar `A` y `D_R` como estimaciones instrumentales independientes:** en `SDV_2`, la estimación instrumental se obtiene únicamente mediante la relación algebraica `I = A − D_R`.
+6. **No convertir los resultados especiales (`SDV_1`, `SDV_2`, `SDI_1`, `SDI_2`) en entradas binarias convencionales** de los consensos sin justificar previamente su compatibilidad (`target_scope`, estado de reverberación/coros y ausencia de duplicación algebraica).
+
+---
+
+## 3. Verificación del protocolo y contraste con MVSEP
+
+### 3.1 Contraste con `Estado y continuidad.txt` y antecedentes de `SDV-SDI_SGM` (`DOCUMENTED_FACT`)
+
+- **Lo que establece `Estado y continuidad.txt` §3:** Conserva exactamente las cuatro expresiones `SDV1 = M − B`, `SDV2 = M − A + D`, `SDI1 = M − E` y `SDI2 = M − C − D`, junto con las advertencias de que *«D no debe confundirse con A ni suponerse que M = A − D»* y de no generalizar `D ≈ A − B`, además de la Regla §4.8 (*no sumar el agregado C a sus propios subcomponentes*). Sin embargo, en §3 dichas letras quedaron redactadas bajo el encabezado general de *Reverb Removal* describiendo `C` como `reverberación/otros`, `D` como `voz seca, sin instrumental y sin reverberación` y `E` como `voces`.
+- **Antecedentes en código y manifiestos (`SDV-SDI_SGM`):** `orquestador_maestro.py` (ll. 48–62) heredó la lectura de etiquetas `_[A]`, `_[C]`, `_[D]` dentro de una carpeta única de *Reverb Removal* para calcular `SDV2` y `SDI2`; por el contrario, `MANIFEST_SEP_SDV-SDI.json` y `manifest_genio.json` ya registraban familias separadas de **Karaoke** (`MVSEP_Karaoke`, `MDX-B_Karaoke`) y **DeReverb** (`Sucial`, `anvuew`), y las auditorías de Fase 1B (`SOURCE_AUDIT.md`, `ORCHESTRATOR_SPEC.md`) confirmaron **0 coincidencias** reales de etiquetas `[A]..[E]` en los manifiestos entregados.
+
+### 3.2 Correspondencia con la interfaz y catálogo actual de MVSEP (`DOCUMENTED_FACT`)
+
+Conservando íntegras las denominaciones históricas del protocolo (`Restored`, `Instrum`, `NoReverb`, `Back vocals`, `Lead vocals`, `Full vocals`), la correspondencia verificada en metadatos públicos de `mvsep.com` (`output_variants` y opciones vigentes) es:
+
+| Grupo / Algoritmo MVSEP | Denominación histórica en protocolo | Correspondencia actual en interfaz/API MVSEP | Condición / observación verificada |
+|---|---|---|---|
+| **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `A`: `Restored` | `Restored` (clave `restored`) | Emitido en variantes Roformer `model_type` `5, 6, 7, 9` **solo** cuando `add_opt2="0"` (*Extract vocals*). |
+| **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `B`: `Instrum` | `Instrum` (clave `instrum`) | Emitido junto con `Restored` cuando `add_opt2="0"` (*Extract vocals*). |
+| **Grupo R — `Reverb Removal (noreverb)`** (`sep_type=22`) | `D_R`: `NoReverb` | `Noreverb` (clave `noreverb` en `model_type` `5, 6, 7`) / **`No reverb (dry)`** (clave `dry` en `model_type="9"`) | Con `add_opt2="1"` (*Use as is*), `sep_type=22` solo emite el par de reverberación (`Noreverb`/`No reverb (dry)` y `Reverb`), **sin** `A` (`Restored`) ni `B` (`Instrum`). *(Nota: en `add_opt2="0"` también emite `Reverb` y `Vocals`, que no sustituyen a `C` ni `E` de Karaoke)*. |
+| **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `C`: `Back vocals` | `Back vocals` (clave `vocals-back`) | Presente con `add_opt2="1"` (*Extract vocals first*) en las variantes documentadas, y con `add_opt2="0"` en `model_type` `6, 8`. |
+| **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `D_K`: `Lead vocals` | `Lead vocals` (clave `vocals-lead`) | Emitido en todas las variantes de `sep_type=49`. |
+| **Grupo K — `MVSep Karaoke (lead/back vocals)`** (`sep_type=49`) | `E`: `Full vocals` | `Full vocals` (clave `vocals-full`) | Emitido **únicamente** cuando `add_opt2="1"` (*Extract vocals first*), junto con `Instrumental only` (`instrum-only`) y `Back vocals + instrumental` (`back-instrum`). |
+
+### 3.3 Aspectos explícitamente señalados como `UNKNOWN`
+
+- **`UNKNOWN` (origen histórico de la mezcla `[A]..[E]`):** No consta en los documentos del repositorio qué ejecución o flujo histórico exacto generó originalmente la asociación conjunta de `C`/`D`/`E` bajo el epígrafe de Reverb Removal en `Estado y continuidad.txt` §3 ni el nombre literal de archivos reales con etiquetas `[A]..[E]` (ya consignado como `UNKNOWN` en `SOURCE_AUDIT.md` y `ORCHESTRATOR_SPEC.md`).
+- **`UNKNOWN` (identidad numérica exacta de `Full vocals` frente a `C + D_K`):** No se ha verificado experimentalmente si en `sep_type=49` (`add_opt2="1"`) la salida `Full vocals` (`E`) coincide muestra a muestra con `Back vocals + Lead vocals` (`C + D_K`) o presenta diferencias del pre-extractor vocal.
+- **`UNKNOWN` (equivalencia exacta frente al residuo `Reverb` de `sep_type=22`):** No se asume ni se inventa equivalencia entre el stem `Reverb` de `sep_type=22` y el stem `C` (`Back vocals`) de `sep_type=49`.
+
+---
+
+## 4. Límites de autorización y cumplimiento
+
+- **Documentos anteriores conservados:** `modelos_MVSEP_d3a21fa0.md` y `aclaracion_alcance_fase1_fase2_modelos_MVSEP.md` permanecen intactos; este documento actúa como **complemento independiente** de corrección documental sobre `Reverb Removal` y `Karaoke`.
+- **Prohibiciones respetadas:** No se ejecutaron modelos MVSEP, no se descargó ni procesó audio, no se modificó código ni motores, no se alteraron las Investigaciones 1–6 ni `Estado y continuidad.txt`, no se reabrieron decisiones aprobadas y no se declaró `C7` ejecutado.
+- **Estado experimental:** **`C7: NOT_EXECUTED`**.
